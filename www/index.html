@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#EFE8DC" id="meta-theme">
+  <title>Sala Esmeralda</title>
+  <link rel="icon" type="image/png" href="assets/logo-sala-esmeralda.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- VISTA HUB PRINCIPAL: SALA ESMERALDA -->
+  <div id="hub-screen" class="screen active">
+    <div class="slytherin-backdrop" id="slytherin-backdrop-slot" aria-hidden="true"></div>
+
+    <header class="editorial-header">
+      <div class="brand-block">
+        <div class="brand-logo-wrap" id="brand-logo-slot"></div>
+        <p class="brand-sub">CUADERNO DE JUEGOS</p>
+      </div>
+      <button class="stamp-seal-btn" id="streak-pill" type="button" title="Reto diario de Sala Esmeralda">
+        <img class="header-emblem-img" src="assets/logo-sala-esmeralda.png" alt="Sala Esmeralda">
+      </button>
+    </header>
+
+    <main class="hub-stage">
+      <section class="folder-stack" id="games-grid" aria-label="Fichero de juegos"></section>
+    </main>
+
+    <nav class="bottom-dock" aria-label="Acciones">
+      <button class="dock-item is-accent" id="btn-play-daily" type="button">
+        <span class="dock-icon" id="ico-daily"></span>
+        <span class="dock-label" id="daily-btn-label">Hoy</span>
+        <span class="dock-dot" aria-hidden="true"></span>
+      </button>
+      <button class="dock-item" id="btn-theme" type="button" aria-label="Tema día o noche">
+        <span class="dock-icon" id="ico-theme"></span>
+        <span class="dock-label" id="lbl-theme">Luz</span>
+        <span class="dock-dot" aria-hidden="true"></span>
+      </button>
+      <button class="dock-item" id="btn-sound" type="button" aria-label="Sonido">
+        <span class="dock-icon" id="ico-sound"></span>
+        <span class="dock-label" id="lbl-sound">Sonido</span>
+        <span class="dock-dot" aria-hidden="true"></span>
+      </button>
+      <button class="dock-item" id="btn-backup" type="button" aria-label="Archivo y progreso">
+        <span class="dock-icon" id="ico-archive"></span>
+        <span class="dock-label">Archivo</span>
+        <span class="dock-dot" aria-hidden="true"></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- VISTA DEL JUEGO ACTIVO -->
+  <div id="stage-screen" class="screen">
+    <header class="stage-top">
+      <div class="stage-title" id="stage-title">Juego</div>
+      <div class="stage-meta" id="stage-meta">Nivel 1</div>
+    </header>
+    <main class="stage-body" id="stage-body"></main>
+    <footer class="stage-dock">
+      <button class="back-btn" id="btn-back-hub" type="button">← Fichero</button>
+      <div class="stage-tools" id="stage-tools"></div>
+    </footer>
+  </div>
+
+  <!-- MODAL VICTORIA -->
+  <div class="modal-backdrop" id="victory-modal" aria-hidden="true">
+    <div class="modal-card victory-card">
+      <div class="victory-emblem" id="vic-emoji"></div>
+      <h2 id="vic-title">¡Excelente!</h2>
+      <p id="vic-msg" class="modal-msg"></p>
+      <div class="victory-btns">
+        <button class="primary-btn" id="vic-next" type="button">Siguiente →</button>
+        <button class="soft-btn" id="vic-hub" type="button">Volver al fichero</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BACKUP / CAMBIO DE TELÉFONO -->
+  <div class="modal-backdrop" id="backup-modal" aria-hidden="true">
+    <div class="modal-card archive-card">
+      <div class="modal-head">
+        <h2>Archivo de Sala Esmeralda</h2>
+        <button class="icon-pill" id="btn-close-backup" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="archive-scroll">
+        <p class="modal-msg">
+          Tu avance se guarda solo en el dispositivo. Si cambiás de teléfono, exportá este archivo e importalo en el nuevo.
+        </p>
+        <div class="backup-meta" id="backup-meta">Sala Esmeralda v3.0.0</div>
+        <div class="stats-notebook" id="stats-notebook" aria-label="Resumen de estadísticas"></div>
+        <div class="backup-btns">
+          <button class="soft-btn" id="btn-toggle-haptics" type="button">Vibración háptica: Activada</button>
+          <button class="primary-btn" id="btn-share-progress" type="button">Compartir archivo de progreso</button>
+          <button class="soft-btn" id="btn-export-json" type="button">Guardar copia local (.json)</button>
+          <label class="soft-btn file-btn">
+            Importar archivo .json
+            <input type="file" id="inp-import-file" accept=".json,application/json" hidden>
+          </label>
+          <button class="soft-btn" id="btn-paste-json" type="button">Pegar texto JSON</button>
+        </div>
+        <div class="dedication-footer">
+          <button class="dedication-btn" id="btn-dedication" type="button" aria-expanded="false">Dedicatoria</button>
+          <div class="dedication-card" id="dedication-card" hidden>
+            <p class="dedication-text">Dedicado a la más linda del mundo</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL REGLAS BREVES -->
+  <div class="modal-backdrop" id="rules-modal" aria-hidden="true">
+    <div class="modal-card rules-card">
+      <div class="modal-head">
+        <h2 id="rules-title">Cómo jugar</h2>
+        <button class="icon-pill" id="btn-close-rules" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="modal-msg rules-body" id="rules-body"></p>
+      <div class="backup-btns">
+        <button class="primary-btn" id="btn-ok-rules" type="button">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

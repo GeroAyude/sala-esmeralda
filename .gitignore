@@ -1,0 +1,16 @@
+# Secretos y firmas (NUNCA subir)
+*.jks
+*.keystore
+*.p12
+*.pem
+.env*
+
+# Artefactos de compilación y entregables pesados
+build/
+dist/
+*.apk
+*.idsig
+*.log
+*.tmp
+node_modules/
+.DS_Store

@@ -10,6 +10,7 @@ import {
   spendRupees,
 } from "../core/storage.js";
 import { renderLevelStrip, showToast, showVictory } from "../core/hub.js";
+import { RUPEE_SVG } from "../core/rupees.js";
 import { getNonogramLevel } from "./nonogram-bank.js";
 
 const DIFFS = [
@@ -205,9 +206,9 @@ export function mountNonogram(ctx) {
 
     const usedToken = consumeHintToken();
     if (!usedToken) {
-      if (!spendRupees(12)) {
+      if (!spendRupees(120)) {
         sfx.error();
-        showToast("Sin pistas disponibles (necesitás 12 rupias o comprá en la Tienda)");
+        showToast("Sin pistas disponibles (necesitás 120 rupias o comprá en la Tienda)");
         return;
       }
     }
@@ -216,7 +217,7 @@ export function mountNonogram(ctx) {
     autoCrossCompletedLines(r, c);
     sfx.clear(1);
     saveWip();
-    showToast(usedToken ? `✦ Pista aplicada (quedan ${getHintTokens()})` : "✦ Pista aplicada (-12 rupias)");
+    showToast(usedToken ? `✦ Pista aplicada (quedan ${getHintTokens()})` : "✦ Pista aplicada (-120 rupias)");
     checkWin();
     render();
   }
@@ -231,7 +232,7 @@ export function mountNonogram(ctx) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = `chip ${diff.id === d.id ? "active" : ""}`;
-      b.textContent = `${d.label} (+${d.reward}💎)`;
+      b.innerHTML = `${d.label} (+${d.reward} ${RUPEE_SVG})`;
       b.addEventListener("click", () => {
         if (diff.id === d.id) return;
         diff = d;
@@ -365,15 +366,15 @@ export function mountNonogram(ctx) {
           <div class="snk-ov-title">Sin vidas ❤️</div>
           <p class="snk-ov-sub">¿Querés reintentar el nivel o seguir con +1 corazón?</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-            <button type="button" class="primary-btn ng-cont-btn">Seguir (10 💎)</button>
+            <button type="button" class="primary-btn ng-cont-btn">Seguir (100 ${RUPEE_SVG})</button>
             <button type="button" class="soft-btn ng-retry-btn">Reintentar</button>
           </div>
         </div>
       `;
       ov.querySelector(".ng-cont-btn").addEventListener("click", () => {
-        if (!spendRupees(10)) {
+        if (!spendRupees(100)) {
           sfx.error();
-          showToast(`Necesitás ${10 - getRupees()} rupias más`);
+          showToast(`Necesitás ${100 - getRupees()} rupias más`);
           return;
         }
         lives = 1;
@@ -408,7 +409,7 @@ export function mountNonogram(ctx) {
   }
 
   ctx.setTools([
-    { label: "✦", title: "Pista (usa 1 pista o 12 rupias)", onClick: useHint },
+    { label: "✦", title: "Pista (usa 1 pista o 120 rupias)", onClick: useHint },
     {
       label: "↻",
       title: "Reiniciar nivel",

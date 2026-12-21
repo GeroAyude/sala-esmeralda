@@ -46,9 +46,9 @@
         <span class="dock-label" id="lbl-sound">Sonido</span>
         <span class="dock-dot" aria-hidden="true"></span>
       </button>
-      <button class="dock-item" id="btn-backup" type="button" aria-label="Archivo y progreso">
+      <button class="dock-item" id="btn-backup" type="button" aria-label="Perfil y progreso">
         <span class="dock-icon" id="ico-archive"></span>
-        <span class="dock-label">Archivo</span>
+        <span class="dock-label">Perfil</span>
         <span class="dock-dot" aria-hidden="true"></span>
       </button>
     </nav>
@@ -84,14 +84,14 @@
   <div class="modal-backdrop" id="backup-modal" aria-hidden="true">
     <div class="modal-card archive-card">
       <div class="modal-head">
-        <h2>Archivo de Sala Esmeralda</h2>
+        <h2>Perfil de Sala Esmeralda</h2>
         <button class="icon-pill" id="btn-close-backup" type="button" aria-label="Cerrar">✕</button>
       </div>
       <div class="archive-scroll">
         <p class="modal-msg">
           Tu avance se guarda solo en el dispositivo. Si cambiás de teléfono, exportá este archivo e importalo en el nuevo.
         </p>
-        <div class="backup-meta" id="backup-meta">Sala Esmeralda v3.0.0</div>
+        <div class="backup-meta" id="backup-meta">Sala Esmeralda v3.1.0</div>
         <div class="stats-notebook" id="stats-notebook" aria-label="Resumen de estadísticas"></div>
         <div class="backup-btns">
           <button class="soft-btn" id="btn-toggle-haptics" type="button">Vibración háptica: Activada</button>
@@ -102,6 +102,23 @@
             <input type="file" id="inp-import-file" accept=".json,application/json" hidden>
           </label>
           <button class="soft-btn" id="btn-paste-json" type="button">Pegar texto JSON</button>
+        </div>
+        <div class="danger-zone" id="reset-danger-zone">
+          <button class="danger-btn" id="btn-reset-progress" type="button">Borrar progreso</button>
+          <div class="reset-confirm-box" id="reset-step-1" hidden>
+            <p class="reset-confirm-msg">¿Seguro que querés borrar tu progreso?</p>
+            <div class="reset-confirm-actions">
+              <button class="danger-btn" id="btn-reset-step1-yes" type="button">Continuar</button>
+              <button class="soft-btn" id="btn-reset-step1-no" type="button">Cancelar</button>
+            </div>
+          </div>
+          <div class="reset-confirm-box is-final" id="reset-step-2" hidden>
+            <p class="reset-confirm-msg">Confirmación definitiva: se borrarán todos tus niveles, récords, rupias y compras. No se puede deshacer.</p>
+            <div class="reset-confirm-actions">
+              <button class="danger-btn is-final" id="btn-reset-confirm-final" type="button">Sí, borrar definitivamente</button>
+              <button class="soft-btn" id="btn-reset-step2-no" type="button">Cancelar</button>
+            </div>
+          </div>
         </div>
         <div class="dedication-footer">
           <button class="dedication-btn" id="btn-dedication" type="button" aria-expanded="false">Dedicatoria</button>

@@ -240,6 +240,39 @@ const ARTS = {
         <text x="110" y="159" fill="#2563EB">1</text>
       </g>
     </svg>`,
+
+  memotest: `
+    <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="26" y="28" width="168" height="164" rx="20" fill="#1E7A56" fill-opacity="0.10" stroke="currentColor" stroke-opacity="0.16" stroke-width="2"/>
+      <!-- Fila 1: Izquierda (volteada - rupia esmeralda) -->
+      <rect x="40" y="44" width="42" height="58" rx="9" fill="#FAF6EE" stroke="#249A6C" stroke-width="2.5"/>
+      <polygon points="61,58 71,67 71,79 61,88 51,79 51,67" fill="#249A6C" stroke="#0F4731" stroke-width="1.5" stroke-linejoin="round"/>
+      <polygon points="61,63 66,69 66,77 61,83 56,77 56,69" fill="#69E6B8" fill-opacity="0.6"/>
+      <!-- Fila 1: Centro (boca abajo) -->
+      <rect x="89" y="44" width="42" height="58" rx="9" fill="#1E7A56" stroke="#0F4731" stroke-width="2"/>
+      <rect x="95" y="50" width="30" height="46" rx="5" fill="none" stroke="#8AF4CE" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <polygon points="110,64 117,73 110,82 103,73" fill="#69E6B8" fill-opacity="0.72"/>
+      <!-- Fila 1: Derecha (volteada - rupia esmeralda, par/trío) -->
+      <rect x="138" y="44" width="42" height="58" rx="9" fill="#FAF6EE" stroke="#249A6C" stroke-width="2.5"/>
+      <polygon points="159,58 169,67 169,79 159,88 149,79 149,67" fill="#249A6C" stroke="#0F4731" stroke-width="1.5" stroke-linejoin="round"/>
+      <polygon points="159,63 164,69 164,77 159,83 154,77 154,69" fill="#69E6B8" fill-opacity="0.6"/>
+      <!-- Fila 2: Izquierda (boca abajo) -->
+      <rect x="40" y="114" width="42" height="58" rx="9" fill="#1E7A56" stroke="#0F4731" stroke-width="2"/>
+      <rect x="46" y="120" width="30" height="46" rx="5" fill="none" stroke="#8AF4CE" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <polygon points="61,134 68,143 61,152 54,143" fill="#69E6B8" fill-opacity="0.72"/>
+      <!-- Fila 2: Centro (volteada - rupia esmeralda completando trío) -->
+      <rect x="89" y="114" width="42" height="58" rx="9" fill="#FAF6EE" stroke="#249A6C" stroke-width="2.5"/>
+      <polygon points="110,128 120,137 120,149 110,158 100,149 100,137" fill="#249A6C" stroke="#0F4731" stroke-width="1.5" stroke-linejoin="round"/>
+      <polygon points="110,133 115,139 115,147 110,153 105,147 105,139" fill="#69E6B8" fill-opacity="0.6"/>
+      <!-- Fila 2: Derecha (boca abajo) -->
+      <rect x="138" y="114" width="42" height="58" rx="9" fill="#1E7A56" stroke="#0F4731" stroke-width="2"/>
+      <rect x="144" y="120" width="30" height="46" rx="5" fill="none" stroke="#8AF4CE" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <polygon points="159,134 166,143 159,152 152,143" fill="#69E6B8" fill-opacity="0.72"/>
+      <!-- Destellos esmeralda y dorados -->
+      <polygon points="35,40 37.5,46 43.5,48.5 37.5,51 35,57 32.5,51 26.5,48.5 32.5,46" fill="#34D399" stroke="#0F4731" stroke-width="0.9"/>
+      <polygon points="184,36 186.5,42 192.5,44.5 186.5,47 184,53 181.5,47 175.5,44.5 181.5,42" fill="#EEAB3F" stroke="#7C530A" stroke-width="0.9"/>
+      <polygon points="131,170 133,174.5 137.5,176.5 133,178.5 131,183 129,178.5 124.5,176.5 129,174.5" fill="#34D399" stroke="#0F4731" stroke-width="0.8"/>
+    </svg>`,
 };
 
 export function getGameArtSvg(id) {

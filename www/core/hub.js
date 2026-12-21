@@ -65,7 +65,8 @@ export function launchConfetti() {
 export function showVictory({ emoji = "", keepEmoji = false, title = "¡Nivel completado!", msg = "", rupees = null, nextLabel = "Siguiente →", onNext, onHub }) {
   sfx.win();
   launchConfetti();
-  const awarded = Number.isFinite(rupees) ? rupees : consumeLastRupeeAward();
+  const pendingAward = consumeLastRupeeAward();
+  const awarded = Number.isFinite(rupees) ? rupees : pendingAward;
   const modal = document.getElementById("victory-modal");
   const vicIcon = document.getElementById("vic-emoji");
   if (keepEmoji && emoji) {

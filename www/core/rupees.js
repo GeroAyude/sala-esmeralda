@@ -14,28 +14,28 @@ export const UI_SKINS = [
     id: "pergamino",
     name: "Pergamino Real",
     desc: "Tonos dorados, sepia y papel antiguo.",
-    cost: 60,
+    cost: 600,
     swatches: ["#F4EAD4", "#A46B24", "#D89E34"],
   },
   {
     id: "bosque",
     name: "Bosque Hyliano",
     desc: "Salvia fresca, pino profundo y miel.",
-    cost: 90,
+    cost: 900,
     swatches: ["#E1ECE4", "#185E45", "#E0A83B"],
   },
   {
     id: "amatista",
     name: "Amatista Editorial",
     desc: "Papel lila suave y tinta ciruela.",
-    cost: 110,
+    cost: 1100,
     swatches: ["#EEE9F4", "#6B4F9E", "#D4728F"],
   },
   {
     id: "cobre",
     name: "Tinta y Cobre",
     desc: "Arena cálida con acentos de cobre.",
-    cost: 140,
+    cost: 1400,
     swatches: ["#EFE5DD", "#B45334", "#2E5E6E"],
   },
 ];
@@ -65,7 +65,7 @@ export const SNAKE_SKINS = [
     id: "google",
     name: "Google Clásico",
     desc: "Azul brillante sobre pasto clásico.",
-    cost: 50,
+    cost: 500,
     swatches: ["#4A752C", "#4E7CF6", "#E7471D"],
     palette: {
       boardA: "#AAD751",
@@ -85,7 +85,7 @@ export const SNAKE_SKINS = [
     id: "gold",
     name: "Dragón Dorado",
     desc: "Dorado real sobre piedra oscura.",
-    cost: 85,
+    cost: 850,
     swatches: ["#C89333", "#F0BE52", "#D84A7F"],
     palette: {
       boardA: "#E8DEC5",
@@ -105,7 +105,7 @@ export const SNAKE_SKINS = [
     id: "neon",
     name: "Neón Nocturno",
     desc: "Cian eléctrico sobre tablero oscuro.",
-    cost: 110,
+    cost: 1100,
     swatches: ["#151D2B", "#2EE6D6", "#FF5CA8"],
     palette: {
       boardA: "#1D283A",
@@ -136,7 +136,7 @@ export const BLOCKBLAST_SKINS = [
     id: "gems",
     name: "Gemas Esmeralda",
     desc: "Tonos joya inspirados en rupias.",
-    cost: 70,
+    cost: 700,
     swatches: ["#1E7A56", "#2D7FA8", "#C89333"],
     colors: ["#1E7A56", "#2D7FA8", "#36C48D", "#C89333", "#7C52A5", "#D65A75"],
   },
@@ -144,7 +144,7 @@ export const BLOCKBLAST_SKINS = [
     id: "wood",
     name: "Madera Artesanal",
     desc: "Bloques cálidos de taller.",
-    cost: 95,
+    cost: 950,
     swatches: ["#C58B55", "#A4643B", "#D9A86C"],
     colors: ["#C58B55", "#A4643B", "#D9A86C", "#7E5738", "#B5734E", "#8E6E53"],
   },
@@ -163,7 +163,7 @@ export const NUTSORT_SKINS = [
     id: "brass",
     name: "Latón y Joyas",
     desc: "Acabado profundo tipo cofre.",
-    cost: 70,
+    cost: 700,
     swatches: ["#C88B2E", "#1F8A65", "#356FA8"],
     palette: [
       { id: 0, bg: "#C94E44", hi: "#EC8F87", name: "Rubí" },
@@ -181,7 +181,7 @@ export const NUTSORT_SKINS = [
     id: "pastel",
     name: "Pastel Cerámico",
     desc: "Tonos suaves de cerámica esmaltada.",
-    cost: 95,
+    cost: 950,
     swatches: ["#E5989B", "#8ECAE6", "#95D5B2"],
     palette: [
       { id: 0, bg: "#DF7F86", hi: "#F6BDC1", name: "Durazno" },
@@ -209,30 +209,92 @@ export const BUSJAM_SKINS = [
     id: "fish",
     name: "Cardumen Azul",
     desc: "Peces de colores nadando en agua azul.",
-    cost: 75,
+    cost: 750,
     swatches: ["#0F5C86", "#38BDF8", "#F97316"],
   },
   {
     id: "dogs",
     name: "Paseo de Perros",
     desc: "Perritos salchicha y cachorros en el parque.",
-    cost: 85,
+    cost: 850,
     swatches: ["#4F7A42", "#E66E5A", "#EEAB3F"],
+  },
+];
+
+export const MINESWEEPER_SKINS = [
+  {
+    id: "classic",
+    name: "Clásico Editorial",
+    desc: "Tablero limpio de papel y tinta.",
+    cost: 0,
+    swatches: ["#EFE8DC", "#2563EB", "#DC2626"],
+  },
+  {
+    id: "garden",
+    name: "Jardín Botánico",
+    desc: "Césped, tierra fértil, hongos venenosos y flores.",
+    cost: 650,
+    swatches: ["#4F8A3E", "#8B5E3C", "#E11D48"],
+  },
+  {
+    id: "terminal",
+    name: "Terminal ASCII",
+    desc: "Consola Linux negra con #, F y * monoespaciados.",
+    cost: 800,
+    swatches: ["#0A0F0D", "#33FF66", "#FFB000"],
+  },
+  {
+    id: "notebook",
+    name: "Cuaderno Escolar",
+    desc: "Hoja cuadriculada, birome y dibujo a mano alzada.",
+    cost: 950,
+    swatches: ["#F8FAFC", "#1D4ED8", "#DC2626"],
+  },
+];
+
+export const FLOW_SKINS = [
+  {
+    id: "classic",
+    name: "Cables Clásicos",
+    desc: "Trazos limpios sobre tablero editorial.",
+    cost: 0,
+    swatches: ["#E66E5A", "#42B883", "#4D9BE6"],
+  },
+  {
+    id: "watercolor",
+    name: "Acuarela",
+    desc: "Papel texturizado, sellos de cera y pinceladas.",
+    cost: 700,
+    swatches: ["#F3ECE1", "#D96B52", "#4B8BBE"],
+  },
+  {
+    id: "botanical",
+    name: "Botánica",
+    desc: "Piedra clara, flores/semillas y tallos con hojas.",
+    cost: 850,
+    swatches: ["#E7DFD3", "#3E7C47", "#D97757"],
+  },
+  {
+    id: "pcb",
+    name: "Placa Madre (PCB)",
+    desc: "Soldaduras doradas, pistas de cobre y chispas.",
+    cost: 1000,
+    swatches: ["#0D2B1D", "#D4AF37", "#D97736"],
   },
 ];
 
 export const BEAR_HATS = [
   { id: "link", name: "Gorro Hyliano", desc: "El clásico gorro esmeralda del oso.", cost: 0, icon: "🗡️" },
   { id: "none", name: "Sin gorro", desc: "Aspecto natural.", cost: 0, icon: "🐻" },
-  { id: "cap", name: "Gorra Urbana", desc: "Gorra roja con visera.", cost: 30, icon: "🧢" },
-  { id: "bow", name: "Moño Coral", desc: "Moño festivo.", cost: 45, icon: "🎀" },
-  { id: "explorer", name: "Explorador", desc: "Sombrero de aventura.", cost: 70, icon: "🤠" },
-  { id: "crown", name: "Corona Real", desc: "Corona dorada con puntas.", cost: 110, icon: "👑" },
+  { id: "cap", name: "Gorra Urbana", desc: "Gorra roja con visera.", cost: 300, icon: "🧢" },
+  { id: "bow", name: "Moño Coral", desc: "Moño festivo.", cost: 450, icon: "🎀" },
+  { id: "explorer", name: "Explorador", desc: "Sombrero de aventura.", cost: 700, icon: "🤠" },
+  { id: "crown", name: "Corona Real", desc: "Corona dorada con puntas.", cost: 1100, icon: "👑" },
 ];
 
 export const HINT_PACKS = [
-  { id: "hint_3", name: "Pack 3 Pistas", desc: "Usables en Nonograma, Sopa, Crucigrama y Orden.", amount: 3, cost: 35, icon: "✦" },
-  { id: "hint_10", name: "Pack 10 Pistas", desc: "Reserva de pistas con descuento.", amount: 10, cost: 95, icon: "✦✦" },
+  { id: "hint_3", name: "Pack 3 Pistas", desc: "Usables en Nonograma, Sopa, Crucigrama y Orden.", amount: 3, cost: 350, icon: "✦" },
+  { id: "hint_5", name: "Pack 5 Pistas", desc: "Reserva de pistas para acertijos difíciles.", amount: 5, cost: 950, icon: "✦✦" },
 ];
 
 export function applyUiSkin(skinId) {
@@ -253,6 +315,14 @@ export function getBlockBlastColors(skinId) {
 export function getNutSortPalette(skinId) {
   const found = NUTSORT_SKINS.find((s) => s.id === skinId) || NUTSORT_SKINS[0];
   return found.palette;
+}
+
+export function getMinesweeperSkin(skinId) {
+  return MINESWEEPER_SKINS.find((s) => s.id === skinId) || MINESWEEPER_SKINS[0];
+}
+
+export function getFlowSkin(skinId) {
+  return FLOW_SKINS.find((s) => s.id === skinId) || FLOW_SKINS[0];
 }
 
 export function getBearHatPreviewSvg(hatId) {

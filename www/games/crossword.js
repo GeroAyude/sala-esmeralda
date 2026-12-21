@@ -517,16 +517,16 @@ export function mountCrossword(ctx) {
     const [r, c] = target;
     if (!solution[r][c] || userGrid[r][c] === solution[r][c]) return;
     const usedToken = consumeHintToken();
-    if (!usedToken && !spendRupees(8)) {
+    if (!usedToken && !spendRupees(80)) {
       sfx.error();
-      showToast("Necesitás 1 pista de la tienda o 8 rupias");
+      showToast("Necesitás 1 pista de la tienda o 80 rupias");
       return;
     }
     userGrid[r][c] = solution[r][c];
     activeCell = [r, c];
     saveWip();
     sfx.clear(1);
-    showToast(usedToken ? `✦ Letra revelada (quedan ${getHintTokens()} pistas)` : "✦ Letra revelada (-8 rupias)");
+    showToast(usedToken ? `✦ Letra revelada (quedan ${getHintTokens()} pistas)` : "✦ Letra revelada (-80 rupias)");
     render();
     checkWin();
   }
@@ -709,7 +709,7 @@ export function mountCrossword(ctx) {
     },
     {
       label: "✦",
-      title: "Revelar una letra",
+      title: "Revelar una letra (usa 1 pista o 80 rupias)",
       onClick: giveHint,
     },
     {

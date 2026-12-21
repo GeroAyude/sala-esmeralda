@@ -1,7 +1,76 @@
 import { sfx } from "../core/audio.js";
 import { hashSeed, mulberry32 } from "../core/rng.js";
-import { consumeHintToken, getExtraState, getHintTokens, markLevelDone, setExtraState, spendRupees } from "../core/storage.js";
+import {
+  consumeHintToken,
+  getEquipped,
+  getExtraState,
+  getHintTokens,
+  markLevelDone,
+  setExtraState,
+  spendRupees,
+} from "../core/storage.js";
 import { renderLevelStrip, showToast, showVictory } from "../core/hub.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function createSvgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, String(v));
+  }
+  return el;
+}
+
+function buildFlowDotSvg(skinId, color, done) {
+  if (skinId === "watercolor") {
+    const doneRing = done
+      ? `<circle cx="20" cy="20" r="16.8" fill="none" stroke="#FFFDF9" stroke-width="2" stroke-opacity="0.92"/>`
+      : "";
+    return `<svg class="fl-dot-svg fl-dot-svg-watercolor" viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true">
+      <path d="M20 2.5 C27 1.8 34.8 6.4 36.8 13.8 C38.7 20.8 35.8 29.8 29.5 34.4 C23.2 38.9 13.6 38.2 7.8 32.5 C2.2 27 1.8 17.5 6.4 10.6 C10.2 5 14.8 3 20 2.5 Z" fill="${color}" fill-opacity="0.28"/>
+      <path d="M20 5.6 C25.6 5.2 31.6 8.6 33.4 14.4 C35.2 20.1 33.1 27.2 28 31.2 C22.9 35.1 15.2 35.2 10.2 30.8 C5.3 26.5 4.8 18.8 8.2 12.9 C10.9 8.2 15.3 5.9 20 5.6 Z" fill="${color}" stroke="rgba(30,20,15,0.22)" stroke-width="1.2"/>
+      <circle cx="20" cy="20" r="9.4" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.5"/>
+      <path d="M14.2 13.5 C16.4 11.2 20.2 10.6 23.2 11.6" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="20" cy="20" r="2.8" fill="rgba(255,255,255,0.34)"/>
+      ${doneRing}
+    </svg>`;
+  }
+  if (skinId === "botanical") {
+    const petals = [0, 72, 144, 216, 288]
+      .map((deg) => {
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const px = (20 + Math.cos(rad) * 8.2).toFixed(2);
+        const py = (20 + Math.sin(rad) * 8.2).toFixed(2);
+        return `<circle cx="${px}" cy="${py}" r="6.6" fill="${color}" stroke="rgba(28,42,24,0.28)" stroke-width="1.1"/>`;
+      })
+      .join("");
+    const doneGlow = done
+      ? `<circle cx="20" cy="20" r="17.2" fill="none" stroke="#FFFBEB" stroke-width="1.8" stroke-opacity="0.9"/>`
+      : "";
+    return `<svg class="fl-dot-svg fl-dot-svg-botanical" viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true">
+      <path d="M7 29 C4.5 24 6.5 19.5 12 20.5 C11.5 25 9.8 27.8 7 29 Z" fill="#3E7C47" stroke="#22492A" stroke-width="0.9"/>
+      <path d="M33 29 C35.5 24 33.5 19.5 28 20.5 C28.5 25 30.2 27.8 33 29 Z" fill="#3E7C47" stroke="#22492A" stroke-width="0.9"/>
+      ${petals}
+      <circle cx="20" cy="20" r="5.6" fill="#FEF3C7" stroke="#B45309" stroke-width="1.2"/>
+      <circle cx="20" cy="20" r="2.5" fill="#F59E0B"/>
+      ${doneGlow}
+    </svg>`;
+  }
+  if (skinId === "pcb") {
+    const doneRing = done
+      ? `<circle cx="20" cy="20" r="18" fill="none" stroke="${color}" stroke-width="2" stroke-opacity="0.9"/>`
+      : "";
+    return `<svg class="fl-dot-svg fl-dot-svg-pcb" viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true">
+      <polygon points="13.5,4 26.5,4 36,13.5 36,26.5 26.5,36 13.5,36 4,26.5 4,13.5" fill="#D4AF37" stroke="#8C6B14" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="20" cy="20" r="12.6" fill="#F4D35E" stroke="#9A7616" stroke-width="0.9"/>
+      <circle cx="20" cy="20" r="9.8" fill="#0F2117"/>
+      <circle cx="20" cy="20" r="7.4" fill="${color}" stroke="${done ? "#FFFFFF" : "rgba(255,255,255,0.45)"}" stroke-width="${done ? "1.6" : "1"}"/>
+      <circle cx="17.6" cy="17.4" r="2.1" fill="#FFFFFF" fill-opacity="0.82"/>
+      ${doneRing}
+    </svg>`;
+  }
+  return "";
+}
 
 const FLOW_COLORS = [
   "#E66E5A",
@@ -276,6 +345,36 @@ export function mountFlow(ctx) {
   let dragging = false;
   let boardEl = null;
   let pipeSvg = null;
+  let activeSkin = "classic";
+
+  function spawnPcbSparks(r, c, pairColor, count = 6) {
+    if (activeSkin !== "pcb" || !boardEl) return;
+    const cellEl = boardEl.querySelector(`.fl-cell[data-r="${r}"][data-c="${c}"]`);
+    if (!cellEl) return;
+    const cx = cellEl.offsetLeft + cellEl.offsetWidth / 2;
+    const cy = cellEl.offsetTop + cellEl.offsetHeight / 2;
+    const sparkPalette = ["#FFE066", "#FF9F1C", "#FFF7CC", pairColor];
+    for (let i = 0; i < count; i++) {
+      const spark = document.createElement("span");
+      spark.className = "pcb-spark";
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
+      const dist = 14 + Math.random() * 18;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist;
+      const deg = Math.round((angle * 180) / Math.PI);
+      const color = sparkPalette[i % sparkPalette.length];
+      spark.style.left = `${cx}px`;
+      spark.style.top = `${cy}px`;
+      spark.style.setProperty("--dx", `${dx.toFixed(1)}px`);
+      spark.style.setProperty("--dy", `${dy.toFixed(1)}px`);
+      spark.style.setProperty("--spark-rot", `${deg}deg`);
+      spark.style.setProperty("--spark-color", color);
+      const cleanup = () => spark.remove();
+      spark.addEventListener("animationend", cleanup, { once: true });
+      setTimeout(cleanup, 550);
+      boardEl.appendChild(spark);
+    }
+  }
 
   function pushHistory() {
     history.push(paths.map((p) => p.map(([r, c]) => [r, c])));
@@ -386,12 +485,17 @@ export function mountFlow(ctx) {
 
     const owner = cellOwner(r, c);
     if (owner !== -1 && owner !== activePair) {
+      if (isPairComplete(owner)) return false;
       const cutPos = paths[owner].findIndex(([pr, pc]) => pr === r && pc === c);
       if (cutPos >= 0) paths[owner] = paths[owner].slice(0, cutPos);
     }
 
     path.push([r, c]);
-    if (isPairComplete(activePair)) sfx.clear(1);
+    const completedNow = isPairComplete(activePair);
+    if (activeSkin === "pcb") {
+      spawnPcbSparks(r, c, activeLvl.pairs[activePair].color, completedNow ? 9 : 6);
+    }
+    if (completedNow) sfx.clear(1);
     else sfx.note(path.length);
     return true;
   }
@@ -418,15 +522,22 @@ export function mountFlow(ctx) {
         changed = true;
       }
     } else if (dr === 1 && dc === 1 && !isPairComplete(activePair)) {
-      // Puente suave en diagonales rápidas para tacto móvil fluido
-      const cands = [[lr, c], [r, lc]];
-      for (const [mr, mc] of cands) {
-        const ep = endpointAt(mr, mc);
-        if ((ep === -1 || ep === activePair) && cellOwner(mr, mc) === -1) {
-          if (tryPushCell(mr, mc)) {
-            tryPushCell(r, c);
-            changed = true;
-            break;
+      // Puente suave en diagonales rápidas para tacto móvil fluido (sin cortar pares ya completos)
+      const targetEp = endpointAt(r, c);
+      const targetOwner = cellOwner(r, c);
+      const targetBlocked =
+        (targetEp !== -1 && targetEp !== activePair) ||
+        (targetOwner !== -1 && targetOwner !== activePair && isPairComplete(targetOwner));
+      if (!targetBlocked) {
+        const cands = [[lr, c], [r, lc]];
+        for (const [mr, mc] of cands) {
+          const ep = endpointAt(mr, mc);
+          if ((ep === -1 || ep === activePair) && cellOwner(mr, mc) === -1) {
+            if (tryPushCell(mr, mc)) {
+              tryPushCell(r, c);
+              changed = true;
+              break;
+            }
           }
         }
       }
@@ -436,39 +547,297 @@ export function mountFlow(ctx) {
 
   function paintBoard() {
     const lvl = activeLvl;
+    const skinId = activeSkin;
     const cells = boardEl.querySelectorAll(".fl-cell");
     for (let r = 0; r < lvl.size; r++) {
       for (let c = 0; c < lvl.size; c++) {
         const cell = cells[r * lvl.size + c];
         cell.innerHTML = "";
-        cell.style.background = "var(--card)";
         const owner = cellOwner(r, c);
-        if (owner !== -1) {
-          cell.style.background = `${lvl.pairs[owner].color}22`;
+        const ownerColor = owner !== -1 ? lvl.pairs[owner].color : "";
+        cell.classList.toggle("occupied", owner !== -1);
+        if (ownerColor) cell.style.setProperty("--fl-pair-color", ownerColor);
+        else cell.style.removeProperty("--fl-pair-color");
+
+        if (skinId === "classic") {
+          cell.style.background = owner !== -1 ? `${ownerColor}22` : "var(--card)";
+        } else {
+          cell.style.background = "";
         }
+
         const ep = endpointAt(r, c);
         if (ep !== -1) {
           const dot = document.createElement("div");
           const done = isPairComplete(ep);
-          dot.className = `fl-dot ${done ? "done" : ""}`;
-          dot.style.background = lvl.pairs[ep].color;
+          const color = lvl.pairs[ep].color;
+          dot.className = skinId === "classic"
+            ? `fl-dot ${done ? "done" : ""}`
+            : `fl-dot fl-dot-${skinId}${done ? " done" : ""}`;
+          dot.style.setProperty("--fl-pair-color", color);
+          if (skinId === "classic") {
+            dot.style.background = color;
+          } else {
+            dot.innerHTML = buildFlowDotSvg(skinId, color, done);
+          }
           cell.appendChild(dot);
         }
       }
     }
     if (pipeSvg) {
       pipeSvg.innerHTML = "";
+      if (skinId === "watercolor") {
+        const defs = createSvgEl("defs");
+        const filter = createSvgEl("filter", {
+          id: "fl-wc-brush",
+          filterUnits: "userSpaceOnUse",
+          x: -1,
+          y: -1,
+          width: lvl.size + 2,
+          height: lvl.size + 2,
+        });
+        filter.appendChild(
+          createSvgEl("feTurbulence", {
+            type: "fractalNoise",
+            baseFrequency: "1.6",
+            numOctaves: "2",
+            seed: "7",
+            result: "wcNoise",
+          })
+        );
+        filter.appendChild(
+          createSvgEl("feDisplacementMap", {
+            in: "SourceGraphic",
+            in2: "wcNoise",
+            scale: "0.075",
+            xChannelSelector: "R",
+            yChannelSelector: "G",
+          })
+        );
+        defs.appendChild(filter);
+        pipeSvg.appendChild(defs);
+      }
+
+      if (skinId !== "classic") {
+        const tintOpacity = skinId === "pcb" ? "0.13" : "0.15";
+        paths.forEach((p, pi) => {
+          const color = lvl.pairs[pi].color;
+          for (const [r, c] of p) {
+            pipeSvg.appendChild(
+              createSvgEl("rect", {
+                x: c + 0.06,
+                y: r + 0.06,
+                width: 0.88,
+                height: 0.88,
+                rx: skinId === "pcb" ? 0.12 : 0.18,
+                fill: color,
+                "fill-opacity": tintOpacity,
+              })
+            );
+          }
+        });
+      }
+
       paths.forEach((p, pi) => {
         if (p.length < 2) return;
+        const color = lvl.pairs[pi].color;
+        const done = isPairComplete(pi);
         const d = p.map(([r, c], i) => `${i === 0 ? "M" : "L"} ${c + 0.5} ${r + 0.5}`).join(" ");
-        const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        el.setAttribute("d", d);
-        el.setAttribute("fill", "none");
-        el.setAttribute("stroke", lvl.pairs[pi].color);
-        el.setAttribute("stroke-width", "0.34");
-        el.setAttribute("stroke-linecap", "round");
-        el.setAttribute("stroke-linejoin", "round");
-        pipeSvg.appendChild(el);
+
+        if (skinId === "watercolor") {
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: color,
+              "stroke-width": "0.54",
+              "stroke-opacity": "0.24",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+              filter: "url(#fl-wc-brush)",
+            })
+          );
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: color,
+              "stroke-width": "0.33",
+              "stroke-opacity": "0.88",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+              filter: "url(#fl-wc-brush)",
+            })
+          );
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: "#FFFFFF",
+              "stroke-width": "0.08",
+              "stroke-opacity": "0.28",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+            })
+          );
+        } else if (skinId === "botanical") {
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: "#2B5B35",
+              "stroke-width": "0.33",
+              "stroke-opacity": "0.82",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+            })
+          );
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: color,
+              "stroke-width": "0.19",
+              "stroke-opacity": "0.96",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+            })
+          );
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: "#FFFFFF",
+              "stroke-width": "0.045",
+              "stroke-opacity": "0.34",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+            })
+          );
+          for (let k = 0; k < p.length - 1; k++) {
+            const [r0, c0] = p[k];
+            const [r1, c1] = p[k + 1];
+            const mx = (c0 + c1) / 2 + 0.5;
+            const my = (r0 + r1) / 2 + 0.5;
+            const deg = (Math.atan2(r1 - r0, c1 - c0) * 180) / Math.PI;
+            const side = (k + pi) % 2 === 0 ? 1 : -1;
+            const g = createSvgEl("g", {
+              class: "fl-vine-leaf",
+              transform: `translate(${mx.toFixed(3)} ${my.toFixed(3)}) rotate(${(deg + side * 44).toFixed(1)})`,
+            });
+            g.appendChild(
+              createSvgEl("path", {
+                d: "M 0 0 C 0.07 -0.13 0.22 -0.13 0.28 0 C 0.22 0.13 0.07 0.13 0 0 Z",
+                fill: "#4F9150",
+                stroke: "#214B29",
+                "stroke-width": "0.025",
+              })
+            );
+            g.appendChild(
+              createSvgEl("line", {
+                x1: "0.03",
+                y1: "0",
+                x2: "0.23",
+                y2: "0",
+                stroke: "#A7E3A0",
+                "stroke-width": "0.018",
+                "stroke-linecap": "round",
+              })
+            );
+            if (k % 2 === 1) {
+              g.appendChild(
+                createSvgEl("circle", {
+                  cx: "0.09",
+                  cy: (-side * 0.11).toFixed(2),
+                  r: "0.044",
+                  fill: color,
+                  stroke: "#FFFFFF",
+                  "stroke-width": "0.015",
+                })
+              );
+            }
+            pipeSvg.appendChild(g);
+          }
+        } else if (skinId === "pcb") {
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: "#B85D1F",
+              "stroke-width": "0.38",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "bevel",
+            })
+          );
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: "#F4A261",
+              "stroke-width": "0.28",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "bevel",
+            })
+          );
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: color,
+              "stroke-width": "0.15",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "bevel",
+            })
+          );
+          if (done) {
+            pipeSvg.appendChild(
+              createSvgEl("path", {
+                d,
+                fill: "none",
+                stroke: "#FFFFFF",
+                "stroke-width": "0.042",
+                "stroke-opacity": "0.55",
+                "stroke-linecap": "round",
+                "stroke-linejoin": "bevel",
+              })
+            );
+          }
+          for (let k = 1; k < p.length - 1; k++) {
+            const [rPrev, cPrev] = p[k - 1];
+            const [rCur, cCur] = p[k];
+            const [rNext, cNext] = p[k + 1];
+            const isCorner = rCur - rPrev !== rNext - rCur || cCur - cPrev !== cNext - cCur;
+            if (!isCorner) continue;
+            pipeSvg.appendChild(
+              createSvgEl("circle", {
+                cx: cCur + 0.5,
+                cy: rCur + 0.5,
+                r: "0.13",
+                fill: "#D4AF37",
+                stroke: "#7C5B10",
+                "stroke-width": "0.028",
+              })
+            );
+            pipeSvg.appendChild(
+              createSvgEl("circle", {
+                cx: cCur + 0.5,
+                cy: rCur + 0.5,
+                r: "0.058",
+                fill: color,
+              })
+            );
+          }
+        } else {
+          pipeSvg.appendChild(
+            createSvgEl("path", {
+              d,
+              fill: "none",
+              stroke: color,
+              "stroke-width": "0.34",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+            })
+          );
+        }
       });
     }
     const noteEl = ctx.body.querySelector(".game-note");
@@ -484,6 +853,7 @@ export function mountFlow(ctx) {
     const lvl = activeLvl;
     const body = ctx.body;
     body.innerHTML = "";
+    activeSkin = getEquipped("flowSkin") || "classic";
 
     renderLevelStrip(body, "flow", Infinity, lvlIdx, initLevel);
 
@@ -493,7 +863,8 @@ export function mountFlow(ctx) {
     body.appendChild(note);
 
     boardEl = document.createElement("div");
-    boardEl.className = "fl-board";
+    boardEl.className = `fl-board skin-${activeSkin}`;
+    boardEl.dataset.flSkin = activeSkin;
     boardEl.style.gridTemplateColumns = `repeat(${lvl.size}, 1fr)`;
     if (lvl.size >= 7) boardEl.style.gap = "3px";
 
@@ -595,9 +966,9 @@ export function mountFlow(ctx) {
     }
     if (targetIdx === -1) return;
     const usedToken = consumeHintToken();
-    if (!usedToken && !spendRupees(10)) {
+    if (!usedToken && !spendRupees(100)) {
       sfx.error();
-      showToast("Necesitás 1 pista de la tienda o 10 rupias");
+      showToast("Necesitás 1 pista de la tienda o 100 rupias");
       return;
     }
     pushHistory();
@@ -612,7 +983,7 @@ export function mountFlow(ctx) {
     paths[targetIdx] = hintPath;
     saveWip();
     sfx.clear(2);
-    showToast(usedToken ? `✦ Cable conectado (quedan ${getHintTokens()} pistas)` : "✦ Cable conectado (-10 rupias)");
+    showToast(usedToken ? `✦ Cable conectado (quedan ${getHintTokens()} pistas)` : "✦ Cable conectado (-100 rupias)");
     paintBoard();
     checkWin();
   }
@@ -620,7 +991,7 @@ export function mountFlow(ctx) {
   ctx.setTools([
     {
       label: "✦",
-      title: "Pista (usa 1 pista o 10 rupias)",
+      title: "Pista (usa 1 pista o 100 rupias)",
       onClick: giveHint,
     },
     {

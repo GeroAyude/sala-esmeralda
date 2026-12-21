@@ -278,9 +278,9 @@ export function mountSudoku(ctx) {
     }
     if (!target) return;
     const usedToken = consumeHintToken();
-    if (!usedToken && !spendRupees(8)) {
+    if (!usedToken && !spendRupees(80)) {
       sfx.error();
-      showToast("Necesitás 1 pista de la tienda o 8 rupias");
+      showToast("Necesitás 1 pista de la tienda o 80 rupias");
       return;
     }
     pushHistory();
@@ -291,7 +291,7 @@ export function mountSudoku(ctx) {
     selected = [tr, tc];
     saveWip();
     sfx.clear(1);
-    showToast(usedToken ? `✦ Pista aplicada (quedan ${getHintTokens()})` : "✦ Pista aplicada (-8 rupias)");
+    showToast(usedToken ? `✦ Pista aplicada (quedan ${getHintTokens()})` : "✦ Pista aplicada (-80 rupias)");
     render();
     checkWin();
   }
@@ -431,7 +431,7 @@ export function mountSudoku(ctx) {
     },
     {
       label: "✦",
-      title: "Pista",
+      title: "Pista (usa 1 pista o 80 rupias)",
       onClick: giveHint,
     },
     {

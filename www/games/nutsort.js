@@ -552,21 +552,21 @@ export function mountNutSort(ctx) {
       return;
     }
     const usedToken = consumeHintToken();
-    if (!usedToken && !spendRupees(10)) {
+    if (!usedToken && !spendRupees(100)) {
       sfx.error();
-      showToast("Necesitás 1 pista de la tienda o 10 rupias");
+      showToast("Necesitás 1 pista de la tienda o 100 rupias");
       return;
     }
     clearFlights();
     selectedBolt = move.from;
-    showToast(usedToken ? `✦ Movimiento sugerido (quedan ${getHintTokens()} pistas)` : "✦ Movimiento sugerido (-10 rupias)");
+    showToast(usedToken ? `✦ Movimiento sugerido (quedan ${getHintTokens()} pistas)` : "✦ Movimiento sugerido (-100 rupias)");
     tapBolt(move.to);
   }
 
   ctx.setTools([
     {
       label: "✦",
-      title: "Pista (usa 1 pista o 10 rupias)",
+      title: "Pista (usa 1 pista o 100 rupias)",
       onClick: giveHint,
     },
     {

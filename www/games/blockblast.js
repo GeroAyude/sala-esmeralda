@@ -415,10 +415,12 @@ export function mountBlockBlast(ctx) {
     selectedDockIdx = idx;
 
     const isTouch = ev.pointerType === "touch";
-    const yOffset = isTouch ? -108 : -22;
-
     const boardRect0 = boardEl.getBoundingClientRect();
     const cellPx = Math.max(24, Math.min(42, Math.round((boardRect0.width - 10 - 14) / 8)));
+    const pieceH = piece.shape.length * cellPx;
+    const yOffset = isTouch
+      ? -Math.round(cellPx * 3.8 + pieceH * 0.55)
+      : -Math.round(cellPx * 2.1 + pieceH * 0.45);
 
     const skinId = getEquipped("blockblastSkin") || "classic";
     const ghost = document.createElement("div");
@@ -469,7 +471,8 @@ export function mountBlockBlast(ctx) {
 
     const updatePos = (cx, cy) => {
       const gx = cx;
-      const gy = Math.max(40, cy + yOffset);
+      const minTop = Math.max(12, boardRect0.top - cellPx * 0.6);
+      const gy = Math.max(minTop, cy + yOffset);
       ghost.style.left = `${gx}px`;
       ghost.style.top = `${gy}px`;
 

@@ -15,8 +15,10 @@ import {
   BEAR_HATS,
   BLOCKBLAST_SKINS,
   BUSJAM_SKINS,
+  FLOW_SKINS,
   getBearHatPreviewSvg,
   HINT_PACKS,
+  MINESWEEPER_SKINS,
   NUTSORT_SKINS,
   RUPEE_SVG,
   SNAKE_SKINS,
@@ -113,7 +115,7 @@ export function renderShopDrawer(container, { onUpdate } = {}) {
         ? "Equipado ✓"
         : owned
           ? "Equipar"
-          : buyLabel || `${cost} 💎`;
+          : buyLabel || `${cost} ${RUPEE_SVG}`;
 
       card.innerHTML = `
         <div class="shop-item-head">
@@ -165,6 +167,8 @@ export function renderShopDrawer(container, { onUpdate } = {}) {
     } else if (activeTab === "games") {
       const sections = [
         { label: "Estación Once", subKey: "busjam", slot: "busjamSkin", list: BUSJAM_SKINS },
+        { label: "Buscaminas", subKey: "minesweeper", slot: "minesweeperSkin", list: MINESWEEPER_SKINS },
+        { label: "Cables", subKey: "flow", slot: "flowSkin", list: FLOW_SKINS },
         { label: "Snake", subKey: "snake", slot: "snakeSkin", list: SNAKE_SKINS },
         { label: "Blokis", subKey: "blockblast", slot: "blockblastSkin", list: BLOCKBLAST_SKINS },
         { label: "Tuercas", subKey: "nutsort", slot: "nutsortSkin", list: NUTSORT_SKINS },
@@ -247,7 +251,7 @@ export function renderShopDrawer(container, { onUpdate } = {}) {
             owned: false,
             equipped: false,
             cost: p.cost,
-            buyLabel: `Comprar · ${p.cost} 💎`,
+            buyLabel: `Comprar · ${p.cost} ${RUPEE_SVG}`,
             onAction: () => {
               if (!spendRupees(p.cost)) {
                 sfx.error();

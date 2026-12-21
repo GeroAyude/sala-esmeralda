@@ -13,6 +13,8 @@ function defaultInventory() {
       blockblast: ["classic"],
       nutsort: ["classic"],
       busjam: ["classic"],
+      minesweeper: ["classic"],
+      flow: ["classic"],
     },
     hats: ["link", "none"],
     hints: 3,
@@ -26,6 +28,8 @@ function defaultEquipped() {
     blockblastSkin: "classic",
     nutsortSkin: "classic",
     busjamSkin: "classic",
+    minesweeperSkin: "classic",
+    flowSkin: "classic",
     bearHat: "link",
   };
 }
@@ -39,7 +43,7 @@ function defaultState() {
     streak: 0,
     lastPlayDate: "",
     dailyDoneDate: "",
-    rupees: 999, // TODO QA TEMPORAL — VOLVER A 0 ANTES DE VERSIÓN FINAL
+    rupees: 0,
     rupeesMigratedV3: false,
     inventory: defaultInventory(),
     equipped: defaultEquipped(),
@@ -63,6 +67,8 @@ function normalizeState(raw) {
       blockblast: Array.isArray(gs.blockblast) && gs.blockblast.length ? [...new Set(["classic", ...gs.blockblast])] : defInv.gameSkins.blockblast,
       nutsort: Array.isArray(gs.nutsort) && gs.nutsort.length ? [...new Set(["classic", ...gs.nutsort])] : defInv.gameSkins.nutsort,
       busjam: Array.isArray(gs.busjam) && gs.busjam.length ? [...new Set(["classic", ...gs.busjam])] : defInv.gameSkins.busjam,
+      minesweeper: Array.isArray(gs.minesweeper) && gs.minesweeper.length ? [...new Set(["classic", ...gs.minesweeper])] : defInv.gameSkins.minesweeper,
+      flow: Array.isArray(gs.flow) && gs.flow.length ? [...new Set(["classic", ...gs.flow])] : defInv.gameSkins.flow,
     },
     hats: Array.isArray(inv.hats) && inv.hats.length ? [...new Set(["link", "none", ...inv.hats])] : defInv.hats,
     hints: Number.isFinite(inv.hints) ? Math.max(0, Math.floor(inv.hints)) : defInv.hints,
@@ -304,6 +310,16 @@ export function importProgressJson(text) {
     throw new Error("Archivo inválido");
   }
   state = normalizeState(parsed);
+  saveState();
+  return state;
+}
+
+export function resetAllProgress() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {}
+  state = normalizeState(null);
+  lastRupeeAward = 0;
   saveState();
   return state;
 }

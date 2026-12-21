@@ -223,6 +223,12 @@ export function mountWow(ctx) {
   let dragging = false;
   let pointerPos = null;
   let nodeCoords = [];
+  let promptExpired = false;
+  let shakeTimer = null;
+  const promptTimer = setTimeout(() => {
+    promptExpired = true;
+    paintWheel();
+  }, 10000);
 
   const defaultSave = { coins: 30 };
   let prog = getExtraState("wow", defaultSave);
@@ -368,9 +374,16 @@ export function mountWow(ctx) {
 
     sfx.error();
     if (pillEl) {
+      pillEl.textContent = word;
+      pillEl.style.visibility = "visible";
       pillEl.classList.remove("shake");
       void pillEl.offsetWidth;
       pillEl.classList.add("shake");
+      clearTimeout(shakeTimer);
+      shakeTimer = setTimeout(() => {
+        if (pillEl) pillEl.classList.remove("shake");
+        if (!chain.length) paintWheel();
+      }, 320);
     }
   }
 
@@ -380,7 +393,9 @@ export function mountWow(ctx) {
       el.classList.toggle("active", chain.includes(i));
     });
     const txt = chain.map((i) => letters[i]).join("");
-    pillEl.textContent = txt || "Deslizá sobre las letras";
+    const idleText = promptExpired ? "" : "Deslizá sobre las letras";
+    pillEl.textContent = txt || idleText;
+    pillEl.style.visibility = txt || !promptExpired ? "visible" : "hidden";
 
     svgEl.innerHTML = "";
     if (!chain.length) return;
@@ -452,12 +467,12 @@ export function mountWow(ctx) {
       saveProg();
       paidFrom = "local";
     }
-    if (!paidFrom && spendRupees(10)) {
+    if (!paidFrom && spendRupees(100)) {
       paidFrom = "rupees";
     }
     if (!paidFrom) {
       sfx.error();
-      showToast("Necesitás 1 pista o 10 rupias");
+      showToast("Necesitás 1 pista o 100 rupias");
       return;
     }
     let target = hidden[0];
@@ -481,7 +496,7 @@ export function mountWow(ctx) {
     if (paidFrom === "token") {
       showToast(`✦ Letra revelada (quedan ${getHintTokens()} pistas)`);
     } else if (paidFrom === "rupees") {
-      showToast("✦ Letra revelada (-10 rupias)");
+      showToast("✦ Letra revelada (-100 rupias)");
     }
     saveWip();
     paintGridAndHud();
@@ -652,7 +667,7 @@ export function mountWow(ctx) {
     const hintBtn = document.createElement("button");
     hintBtn.type = "button";
     hintBtn.className = "icon-pill";
-    hintBtn.title = "Revelar una letra (-10 rupias)";
+    hintBtn.title = "Revelar una letra (-100 rupias)";
     hintBtn.textContent = "✦";
     hintBtn.addEventListener("click", giveHint);
     wWrap.appendChild(hintBtn);
@@ -693,12 +708,16 @@ export function mountWow(ctx) {
     }
   };
   window.addEventListener("keydown", onKeyDown);
-  ctx.onCleanup?.(() => window.removeEventListener("keydown", onKeyDown));
+  ctx.onCleanup?.(() => {
+    clearTimeout(promptTimer);
+    clearTimeout(shakeTimer);
+    window.removeEventListener("keydown", onKeyDown);
+  });
 
   ctx.setTools([
     {
       label: "✦",
-      title: "Pista (-10 rupias)",
+      title: "Pista (-100 rupias)",
       onClick: giveHint,
     },
     {

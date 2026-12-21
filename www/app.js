@@ -7,6 +7,7 @@ import {
   getRupees,
   getState,
   importProgressJson,
+  resetAllProgress,
   saveState,
   todayStr,
 } from "./core/storage.js";
@@ -39,22 +40,9 @@ import { mountSnake } from "./games/snake.js";
 import { mountNonogram } from "./games/nonogram.js";
 import { mountWordSearch } from "./games/wordsearch.js";
 import { mountMinesweeper } from "./games/minesweeper.js";
+import { mountMemotest } from "./games/memotest.js";
 
 const CATALOG = [
-  {
-    id: "roomsort",
-    title: "Orden de Cuarto",
-    desc: "Guardá cada objeto en su caja temática sin llenar las ranuras libres.",
-    collection: "ORDEN & ESPACIO",
-    tags: ["Clasificar", "Cajas"],
-    toneIdx: 0,
-    tabPos: "pos-mid-left",
-    tint: "#1E7A56",
-    timeCat: "2",
-    timeLabel: "2 min",
-    infinite: true,
-    mount: mountRoomSort,
-  },
   {
     id: "blockblast",
     title: "Blokis",
@@ -62,12 +50,26 @@ const CATALOG = [
     collection: "TABLERO & COMBOS",
     tags: ["Encaje", "Puntuación"],
     toneIdx: 1,
-    tabPos: "pos-right",
+    tabPos: "pos-mid-left",
     tint: "#2E7D6B",
     timeCat: "5",
     timeLabel: "5 min",
     isScore: true,
     mount: mountBlockBlast,
+  },
+  {
+    id: "roomsort",
+    title: "Orden de Cuarto",
+    desc: "Guardá cada objeto en su caja temática sin llenar las ranuras libres.",
+    collection: "ORDEN & ESPACIO",
+    tags: ["Clasificar", "Cajas"],
+    toneIdx: 0,
+    tabPos: "pos-right",
+    tint: "#1E7A56",
+    timeCat: "2",
+    timeLabel: "2 min",
+    infinite: true,
+    mount: mountRoomSort,
   },
   {
     id: "busjam",
@@ -252,6 +254,20 @@ const CATALOG = [
     infinite: true,
     mount: mountMinesweeper,
   },
+  {
+    id: "memotest",
+    title: "Memotest",
+    desc: "Encontrá grupos iguales de 2, 3, 4 o más cartas en tableros que crecen nivel a nivel.",
+    collection: "MEMORIA & PATRONES",
+    tags: ["Pares y Tríos", "Creciente"],
+    toneIdx: 4,
+    tabPos: "pos-left",
+    tint: "#249A6C",
+    timeCat: "2",
+    timeLabel: "2–5 min",
+    infinite: true,
+    mount: mountMemotest,
+  },
 ];
 
 const GAME_RULES = {
@@ -270,12 +286,13 @@ const GAME_RULES = {
   nonogram: "Los números indican grupos consecutivos de celdas pintadas en cada fila y columna. Alterná ■ Pintar y ✕ Descartar sin perder tus 3 corazones.",
   wordsearch: "Deslizá en línea recta (horizontal, vertical o diagonal) para marcar las palabras de la lista. Mayor dificultad otorga más rupias.",
   minesweeper: "El primer toque siempre es seguro. Cada número indica cuántas minas hay alrededor. Alterná ⛏ Revelar y 🚩 Bandera (o mantené apretado) y tocá un número satisfecho para abrir rápido.",
+  memotest: "Volteá cartas para encontrar grupos iguales. Empezás con pares y al avanzar se suman tríos, cuartetos y tableros más grandes. Usá ✦ para espiar las cartas un instante.",
 };
 
-// Arranca desplegada la última ficha jugada (o la 3.ª ficha "busjam" la primera vez)
+// Arranca desplegada la última ficha jugada (o la 1.ª ficha "blockblast" la primera vez)
 let expandedGameId = (() => {
   const last = getState().lastGameId;
-  return CATALOG.some((g) => g.id === last) ? last : "busjam";
+  return CATALOG.some((g) => g.id === last) ? last : "blockblast";
 })();
 let currentGame = null;
 let activeCleanup = null;
@@ -470,6 +487,8 @@ function renderHub(scrollToExpanded = false) {
     snake: 0,
     nonogram: 2,
     wordsearch: 1,
+    minesweeper: 3,
+    memotest: 2,
   };
 
   visibleGames.forEach((g, idx) => {
@@ -764,17 +783,71 @@ function renderStatsNotebook() {
     <div class="stat-tile"><span>Niveles</span><strong>${totalLevels}</strong></div>
     <div class="stat-tile"><span>Racha</span><strong>${st.streak || 0} d</strong></div>
     <div class="stat-tile"><span>Juegos</span><strong>${playedGames}/${CATALOG.length}</strong></div>
-    <div class="stat-tile"><span>Rupias / Pistas</span><strong>${getRupees()} 💎 · ${getHintTokens()} ✦</strong></div>
+    <div class="stat-tile"><span>Rupias / Pistas</span><strong>${getRupees()} ${RUPEE_SVG} · ${getHintTokens()} ✦</strong></div>
     <div class="stat-tile"><span>Récord Blokis</span><strong>${bestBlokis}</strong></div>
     <div class="stat-tile"><span>Récord Snake</span><strong>${bestSnake}</strong></div>
     <div class="stat-tile stat-tile-wide"><span>Colección de la Tienda</span><strong>${unlockedCount} desbloqueados</strong></div>
   `;
 }
 
-// Modal Backup
+// Modal Perfil / Backup
 const backupModal = document.getElementById("backup-modal");
 const dedicationBtn = document.getElementById("btn-dedication");
 const dedicationCard = document.getElementById("dedication-card");
+const btnResetProgress = document.getElementById("btn-reset-progress");
+const resetStep1 = document.getElementById("reset-step-1");
+const resetStep2 = document.getElementById("reset-step-2");
+
+function resetProgressConfirmUi() {
+  if (resetStep1) resetStep1.hidden = true;
+  if (resetStep2) resetStep2.hidden = true;
+  if (btnResetProgress) btnResetProgress.hidden = false;
+}
+
+btnResetProgress?.addEventListener("click", () => {
+  sfx.tap();
+  btnResetProgress.hidden = true;
+  if (resetStep2) resetStep2.hidden = true;
+  if (resetStep1) {
+    resetStep1.hidden = false;
+    requestAnimationFrame(() => {
+      resetStep1.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
+});
+
+document.getElementById("btn-reset-step1-no")?.addEventListener("click", () => {
+  sfx.tap();
+  resetProgressConfirmUi();
+});
+
+document.getElementById("btn-reset-step1-yes")?.addEventListener("click", () => {
+  sfx.tap();
+  if (resetStep1) resetStep1.hidden = true;
+  if (resetStep2) {
+    resetStep2.hidden = false;
+    requestAnimationFrame(() => {
+      resetStep2.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
+});
+
+document.getElementById("btn-reset-step2-no")?.addEventListener("click", () => {
+  sfx.tap();
+  resetProgressConfirmUi();
+});
+
+document.getElementById("btn-reset-confirm-final")?.addEventListener("click", () => {
+  resetAllProgress();
+  expandedGameId = "blockblast";
+  resetProgressConfirmUi();
+  backupModal.classList.remove("open");
+  backupModal.setAttribute("aria-hidden", "true");
+  applyThemeAndAudioUi();
+  renderHub(false);
+  showToast("Progreso borrado por completo");
+});
+
 dedicationBtn?.addEventListener("click", () => {
   if (!dedicationCard) return;
   const willShow = dedicationCard.hidden;
@@ -797,9 +870,10 @@ document.getElementById("btn-toggle-haptics")?.addEventListener("click", () => {
   if (st.haptics) sfx.tap();
 });
 document.getElementById("btn-backup").addEventListener("click", () => {
-  const ver = window.MenteNative?.getVersion ? window.MenteNative.getVersion() : "3.0.0";
+  const ver = window.MenteNative?.getVersion ? window.MenteNative.getVersion() : "3.1.0";
   document.getElementById("backup-meta").textContent = `Sala Esmeralda v${ver} · Listo para exportar`;
   renderStatsNotebook();
+  resetProgressConfirmUi();
   if (dedicationCard && dedicationBtn) {
     dedicationCard.hidden = true;
     dedicationBtn.setAttribute("aria-expanded", "false");
@@ -811,11 +885,13 @@ document.getElementById("btn-backup").addEventListener("click", () => {
   sfx.tap();
 });
 document.getElementById("btn-close-backup").addEventListener("click", () => {
+  resetProgressConfirmUi();
   backupModal.classList.remove("open");
   backupModal.setAttribute("aria-hidden", "true");
 });
 backupModal.addEventListener("click", (e) => {
   if (e.target === backupModal) {
+    resetProgressConfirmUi();
     backupModal.classList.remove("open");
     backupModal.setAttribute("aria-hidden", "true");
   }
@@ -912,7 +988,9 @@ window.__MENTE_BACK__ = () => {
     return "handled";
   }
   if (backupModal.classList.contains("open")) {
+    resetProgressConfirmUi();
     backupModal.classList.remove("open");
+    backupModal.setAttribute("aria-hidden", "true");
     return "handled";
   }
   if (currentGame) {

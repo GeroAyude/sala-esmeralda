@@ -10,7 +10,158 @@ const PALETTE = {
   gold: { bg: "#EEAB3F", name: "Dorado" },
   lav: { bg: "#8E7CC3", name: "Lila" },
 };
+const DOG_PALETTE = {
+  coral: {
+    name: "Blanco",
+    fur: "#F5F2EB",
+    ear: "#DDD6C8",
+    snout: "#EBE5D8",
+    stroke: "rgba(52,44,36,0.52)",
+    collar: "#7A6958",
+    eyeFill: "#1F2937",
+    eyeRing: null,
+    nose: "#1F2937",
+    lightCoat: true,
+    paxBg: "radial-gradient(circle at 32% 28%, #FFFFFF 0%, #F5F2EB 58%, #DDD6C8 100%)",
+    paxBorder: "rgba(52,44,36,0.46)",
+    paxColor: "#231F20",
+  },
+  sky: {
+    name: "Negro",
+    fur: "#252830",
+    ear: "#15171C",
+    snout: "#3E434F",
+    stroke: "rgba(10,12,16,0.72)",
+    collar: "#D8CFC0",
+    eyeFill: "#0B0D12",
+    eyeRing: "#E5E7EB",
+    nose: "#0E1015",
+    lightCoat: false,
+    paxBg: "radial-gradient(circle at 32% 28%, #3E434F 0%, #252830 58%, #15171C 100%)",
+    paxBorder: "rgba(255,255,255,0.34)",
+    paxColor: "#FFFFFF",
+  },
+  mint: {
+    name: "Marrón",
+    fur: "#8B532C",
+    ear: "#563016",
+    snout: "#C6946D",
+    stroke: "rgba(42,22,10,0.52)",
+    collar: "#EFE4D2",
+    eyeFill: "#1F1612",
+    eyeRing: null,
+    nose: "#1C130E",
+    lightCoat: false,
+    paxBg: "radial-gradient(circle at 32% 28%, #B2764B 0%, #8B532C 56%, #563016 100%)",
+    paxBorder: "rgba(42,22,10,0.42)",
+    paxColor: "#FFFFFF",
+  },
+  gold: {
+    name: "Manchado",
+    fur: "#F7F4EE",
+    ear: "#231F20",
+    earAlt: "#F7F4EE",
+    spot: "#231F20",
+    snout: "#ECE7DD",
+    stroke: "rgba(35,31,32,0.54)",
+    collar: "#7A6958",
+    eyeFill: "#1F2937",
+    eyeRing: null,
+    nose: "#1F2937",
+    lightCoat: true,
+    spotted: true,
+    paxBg: [
+      "radial-gradient(circle at 26% 30%, #231F20 0 18%, transparent 20%)",
+      "radial-gradient(ellipse 25% 19% at 75% 32%, #231F20 0 88%, transparent 100%)",
+      "radial-gradient(circle at 66% 74%, #231F20 0 19%, transparent 21%)",
+      "radial-gradient(circle at 26% 74%, #231F20 0 13%, transparent 15%)",
+      "#F7F4EE",
+    ].join(", "),
+    paxBorder: "rgba(35,31,32,0.52)",
+    paxColor: "#1F2937",
+  },
+  lav: {
+    name: "Canela",
+    fur: "#D69847",
+    ear: "#9E6823",
+    snout: "#F3DFC1",
+    stroke: "rgba(68,42,12,0.48)",
+    collar: "#FFFBEB",
+    eyeFill: "#1F1612",
+    eyeRing: null,
+    nose: "#1F1612",
+    lightCoat: false,
+    paxBg: "radial-gradient(circle at 32% 28%, #EBB76E 0%, #D69847 56%, #9E6823 100%)",
+    paxBorder: "rgba(86,54,14,0.44)",
+    paxColor: "#FFFFFF",
+  },
+};
+const FISH_PALETTE = {
+  coral: {
+    name: "Payaso",
+    body: "#FF6B1A",
+    accent: "#FFF7ED",
+    fin: "#FF6B1A",
+    finTip: "#FFF7ED",
+    tail: "#FF6B1A",
+    pattern: "clown",
+    paxBg: "linear-gradient(125deg, #FF6B1A 0 32%, #FFF7ED 32% 45%, #FF6B1A 45% 68%, #FFF7ED 68% 78%, #FF6B1A 78% 100%)",
+    paxBorder: "rgba(124,45,18,0.42)",
+    paxColor: "#FFFFFF",
+  },
+  sky: {
+    name: "Cirujano",
+    body: "#0077FF",
+    accent: "#FFD60A",
+    dorsal: "#003D99",
+    fin: "#0062D6",
+    finTip: "#FFD60A",
+    tail: "#FFD60A",
+    pattern: "tang",
+    paxBg: "linear-gradient(135deg, #0077FF 0 64%, #FFD60A 64% 100%)",
+    paxBorder: "rgba(7,35,56,0.38)",
+    paxColor: "#FFFFFF",
+  },
+  mint: {
+    name: "Arrecife",
+    body: "#00C9A7",
+    accent: "#BEF264",
+    fin: "#00B394",
+    finTip: "#BEF264",
+    tail: "#00C9A7",
+    pattern: "reef",
+    paxBg: "radial-gradient(circle at 30% 28%, #BEF264 0 26%, transparent 56%), linear-gradient(135deg, #00C9A7 0 62%, #BEF264 100%)",
+    paxBorder: "rgba(6,78,59,0.38)",
+    paxColor: "#FFFFFF",
+  },
+  gold: {
+    name: "Ángel",
+    body: "#FFB703",
+    accent: "#FB5607",
+    fin: "#FFA200",
+    finTip: "#FB5607",
+    tail: "#FFB703",
+    pattern: "angel",
+    paxBg: "linear-gradient(130deg, #FFB703 0 34%, #FB5607 34% 46%, #FFB703 46% 70%, #FB5607 70% 82%, #FFB703 82% 100%)",
+    paxBorder: "rgba(124,45,18,0.4)",
+    paxColor: "#FFFFFF",
+  },
+  lav: {
+    name: "Coralino",
+    body: "#EC38BC",
+    accent: "#7303C0",
+    shimmer: "#38BDF8",
+    fin: "#7303C0",
+    finTip: "#38BDF8",
+    tail: "#7303C0",
+    pattern: "coral",
+    paxBg: "linear-gradient(135deg, #EC38BC 0 56%, #7303C0 56% 86%, #38BDF8 100%)",
+    paxBorder: "rgba(74,4,78,0.42)",
+    paxColor: "#FFFFFF",
+  },
+};
 const COLOR_KEYS = Object.keys(PALETTE);
+let svgUid = 0;
 const DIR_ARROW = { U: "↑", D: "↓", L: "←", R: "→" };
 const STATION_NAMES = [
   "Estación Central",
@@ -248,7 +399,9 @@ function carTopDownSvg(car, { pax = 0, mini = false, wanted = false, skin = "cla
 }
 
 function fishTopDownSvg(car, { pax = 0, mini = false, wanted = false } = {}) {
-  const col = PALETTE[car.color]?.bg || "#4D9BE6";
+  const fish = FISH_PALETTE[car.color] || FISH_PALETTE.sky;
+  const uid = ++svgUid;
+  const clipId = `fish-body-${uid}`;
   const isMini = mini || car.len === 1;
   const w = 80;
   const h = isMini ? 82 : 150;
@@ -268,31 +421,83 @@ function fishTopDownSvg(car, { pax = 0, mini = false, wanted = false } = {}) {
   const seats = Array.from({ length: car.cap }, (_, i) => {
     const sy = startY + i * seatGap;
     const filled = i < pax;
-    return `<circle cx="${w / 2}" cy="${sy}" r="3.4" fill="${filled ? "#FFFFFF" : "rgba(7,35,56,0.45)"}" stroke="rgba(255,255,255,0.75)" stroke-width="1"/>`;
+    return `<circle cx="${w / 2}" cy="${sy}" r="3.4" fill="${filled ? "#FFFFFF" : "rgba(7,35,56,0.52)"}" stroke="rgba(7,35,56,0.72)" stroke-width="1.2"/>`;
   }).join("");
 
   const arrowY = isMini ? headY + 18 : headY + 34;
   const arrowSvg = mini
     ? ""
     : `<path d="M${w / 2} ${arrowY - 9} L${w / 2 + 9} ${arrowY + 1} H${w / 2 + 3.5} V${arrowY + 9} H${w / 2 - 3.5} V${arrowY + 1} H${w / 2 - 9} Z"
-        fill="#FFFFFF" stroke="rgba(7,35,56,0.5)" stroke-width="1.3" stroke-linejoin="round"/>`;
+        fill="#FFFFFF" stroke="rgba(7,35,56,0.72)" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke fill"/>`;
+
+  let bodyMarkings = "";
+  let tailAccent = "";
+  if (fish.pattern === "clown") {
+    const band1Y = headY + bodyRy * 0.78;
+    const band2Y = headY + bodyRy * 1.38;
+    bodyMarkings = `
+      <rect x="${w / 2 - bodyRx - 2}" y="${band1Y - 5}" width="${bodyRx * 2 + 4}" height="10" rx="4" fill="${fish.accent}" stroke="rgba(15,23,42,0.34)" stroke-width="1.2"/>
+      ${isMini ? "" : `<rect x="${w / 2 - bodyRx - 2}" y="${band2Y - 4.5}" width="${bodyRx * 2 + 4}" height="9" rx="4" fill="${fish.accent}" stroke="rgba(15,23,42,0.32)" stroke-width="1.2"/>`}
+    `;
+    tailAccent = `<path d="M${w / 2 - 14} ${h - 9} Q${w / 2} ${h - 15} ${w / 2 + 14} ${h - 9}" fill="none" stroke="${fish.accent}" stroke-width="3.2" stroke-linecap="round"/>`;
+  } else if (fish.pattern === "tang") {
+    bodyMarkings = `
+      <ellipse cx="${w / 2}" cy="${midY + 4}" rx="${bodyRx * 0.56}" ry="${bodyRy * 0.58}" fill="${fish.dorsal}" fill-opacity="0.72"/>
+      <path d="M${w / 2 - 14} ${tailBaseY - 12} Q${w / 2} ${tailBaseY - 4} ${w / 2 + 14} ${tailBaseY - 12}" fill="none" stroke="${fish.accent}" stroke-width="4.5" stroke-linecap="round"/>
+    `;
+  } else if (fish.pattern === "reef") {
+    bodyMarkings = `
+      <path d="M${w / 2 - 18} ${midY - bodyRy * 0.24} Q${w / 2} ${midY - bodyRy * 0.44} ${w / 2 + 18} ${midY - bodyRy * 0.24}" fill="none" stroke="${fish.accent}" stroke-width="4.2" stroke-linecap="round" stroke-opacity="0.92"/>
+      <path d="M${w / 2 - 16} ${midY + bodyRy * 0.22} Q${w / 2} ${midY + bodyRy * 0.04} ${w / 2 + 16} ${midY + bodyRy * 0.22}" fill="none" stroke="${fish.accent}" stroke-width="3.8" stroke-linecap="round" stroke-opacity="0.88"/>
+    `;
+    tailAccent = `<path d="M${w / 2 - 13} ${h - 10} Q${w / 2} ${h - 15} ${w / 2 + 13} ${h - 10}" fill="none" stroke="${fish.accent}" stroke-width="3" stroke-linecap="round"/>`;
+  } else if (fish.pattern === "angel") {
+    const s1 = headY + bodyRy * 0.78;
+    const s2 = headY + bodyRy * 1.22;
+    const s3 = headY + bodyRy * 1.58;
+    bodyMarkings = `
+      <path d="M${w / 2 - bodyRx} ${s1} Q${w / 2} ${s1 + 7} ${w / 2 + bodyRx} ${s1}" fill="none" stroke="${fish.accent}" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M${w / 2 - bodyRx} ${s2} Q${w / 2} ${s2 + 7} ${w / 2 + bodyRx} ${s2}" fill="none" stroke="${fish.accent}" stroke-width="4.8" stroke-linecap="round"/>
+      ${isMini ? "" : `<path d="M${w / 2 - bodyRx} ${s3} Q${w / 2} ${s3 + 6} ${w / 2 + bodyRx} ${s3}" fill="none" stroke="${fish.accent}" stroke-width="4.2" stroke-linecap="round"/>`}
+    `;
+    tailAccent = `<path d="M${w / 2 - 14} ${h - 9} Q${w / 2} ${h - 15} ${w / 2 + 14} ${h - 9}" fill="none" stroke="${fish.accent}" stroke-width="3.2" stroke-linecap="round"/>`;
+  } else {
+    bodyMarkings = `
+      <path d="M${w / 2 - 17} ${midY - bodyRy * 0.18} Q${w / 2} ${midY - bodyRy * 0.36} ${w / 2 + 17} ${midY - bodyRy * 0.18}" fill="none" stroke="${fish.accent}" stroke-width="4.6" stroke-linecap="round" stroke-opacity="0.88"/>
+      <path d="M${w / 2 - 15} ${midY + bodyRy * 0.28} Q${w / 2} ${midY + bodyRy * 0.12} ${w / 2 + 15} ${midY + bodyRy * 0.28}" fill="none" stroke="${fish.shimmer}" stroke-width="3.2" stroke-linecap="round" stroke-opacity="0.82"/>
+    `;
+    tailAccent = `<path d="M${w / 2 - 13} ${h - 10} Q${w / 2} ${h - 15} ${w / 2 + 13} ${h - 10}" fill="none" stroke="${fish.shimmer}" stroke-width="2.6" stroke-linecap="round"/>`;
+  }
 
   const glow = wanted ? `filter:drop-shadow(0 0 6px rgba(186,230,253,0.9));` : "";
 
   return `<svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:100%;display:block;${glow}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <clipPath id="${clipId}">
+        <ellipse cx="${w / 2}" cy="${midY}" rx="${bodyRx}" ry="${bodyRy}"/>
+      </clipPath>
+    </defs>
     <g transform="translate(${vbW / 2},${vbH / 2}) rotate(${rot}) translate(${-w / 2},${-h / 2})">
       <!-- Aletas pectorales -->
-      <path d="M${w / 2 - 18} ${headY + 22} Q${w / 2 - 35} ${headY + 30} ${w / 2 - 22} ${headY + 46} Z" fill="${col}" fill-opacity="0.82" stroke="rgba(7,35,56,0.32)" stroke-width="1.4"/>
-      <path d="M${w / 2 + 18} ${headY + 22} Q${w / 2 + 35} ${headY + 30} ${w / 2 + 22} ${headY + 46} Z" fill="${col}" fill-opacity="0.82" stroke="rgba(7,35,56,0.32)" stroke-width="1.4"/>
+      <path d="M${w / 2 - 18} ${headY + 22} Q${w / 2 - 35} ${headY + 30} ${w / 2 - 22} ${headY + 46} Z" fill="${fish.fin}" fill-opacity="0.92" stroke="rgba(7,35,56,0.36)" stroke-width="1.4"/>
+      <path d="M${w / 2 - 26} ${headY + 30} Q${w / 2 - 32} ${headY + 34} ${w / 2 - 24} ${headY + 41}" fill="none" stroke="${fish.finTip}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M${w / 2 + 18} ${headY + 22} Q${w / 2 + 35} ${headY + 30} ${w / 2 + 22} ${headY + 46} Z" fill="${fish.fin}" fill-opacity="0.92" stroke="rgba(7,35,56,0.36)" stroke-width="1.4"/>
+      <path d="M${w / 2 + 26} ${headY + 30} Q${w / 2 + 32} ${headY + 34} ${w / 2 + 24} ${headY + 41}" fill="none" stroke="${fish.finTip}" stroke-width="2.4" stroke-linecap="round"/>
       <!-- Aleta caudal -->
-      <path d="M${w / 2} ${tailBaseY - 4} L${w / 2 - 18} ${h - 6} Q${w / 2} ${h - 14} ${w / 2 + 18} ${h - 6} Z" fill="${col}" stroke="rgba(7,35,56,0.35)" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M${w / 2} ${tailBaseY - 4} L${w / 2 - 18} ${h - 6} Q${w / 2} ${h - 14} ${w / 2 + 18} ${h - 6} Z" fill="${fish.tail}" stroke="rgba(7,35,56,0.38)" stroke-width="1.6" stroke-linejoin="round"/>
+      ${tailAccent}
       <!-- Cuerpo del pez -->
-      <ellipse cx="${w / 2}" cy="${midY}" rx="${bodyRx}" ry="${bodyRy}" fill="${col}" stroke="rgba(7,35,56,0.35)" stroke-width="2"/>
-      <!-- Brillo dorsal y escamas sutiles -->
-      <ellipse cx="${w / 2}" cy="${midY - 3}" rx="${bodyRx * 0.56}" ry="${bodyRy * 0.68}" fill="rgba(255,255,255,0.18)"/>
+      <ellipse cx="${w / 2}" cy="${midY}" rx="${bodyRx}" ry="${bodyRy}" fill="${fish.body}" stroke="rgba(7,35,56,0.38)" stroke-width="2"/>
+      <!-- Franjas y acentos tropicales -->
+      <g clip-path="url(#${clipId})">
+        ${bodyMarkings}
+        <ellipse cx="${w / 2}" cy="${midY - 3}" rx="${bodyRx * 0.5}" ry="${bodyRy * 0.62}" fill="rgba(255,255,255,0.16)"/>
+      </g>
+      <!-- Contorno limpio sobre franjas -->
+      <ellipse cx="${w / 2}" cy="${midY}" rx="${bodyRx}" ry="${bodyRy}" fill="none" stroke="rgba(7,35,56,0.38)" stroke-width="2"/>
       <!-- Ojos -->
-      <circle cx="${w / 2 - 10}" cy="${headY + 12}" r="4.2" fill="#F8FAFC" stroke="rgba(7,35,56,0.4)" stroke-width="1"/>
-      <circle cx="${w / 2 + 10}" cy="${headY + 12}" r="4.2" fill="#F8FAFC" stroke="rgba(7,35,56,0.4)" stroke-width="1"/>
+      <circle cx="${w / 2 - 10}" cy="${headY + 12}" r="4.2" fill="#F8FAFC" stroke="rgba(7,35,56,0.44)" stroke-width="1"/>
+      <circle cx="${w / 2 + 10}" cy="${headY + 12}" r="4.2" fill="#F8FAFC" stroke="rgba(7,35,56,0.44)" stroke-width="1"/>
       <circle cx="${w / 2 - 10}" cy="${headY + 11}" r="2.2" fill="#0F172A"/>
       <circle cx="${w / 2 + 10}" cy="${headY + 11}" r="2.2" fill="#0F172A"/>
       ${arrowSvg}
@@ -302,7 +507,10 @@ function fishTopDownSvg(car, { pax = 0, mini = false, wanted = false } = {}) {
 }
 
 function dogTopDownSvg(car, { pax = 0, mini = false, wanted = false } = {}) {
-  const col = PALETTE[car.color]?.bg || "#4D9BE6";
+  const coat = DOG_PALETTE[car.color] || DOG_PALETTE.lav;
+  const uid = ++svgUid;
+  const bodyClipId = `dog-body-${uid}`;
+  const headClipId = `dog-head-${uid}`;
   const isMini = mini || car.len === 1;
   const w = 80;
   const h = isMini ? 82 : 150;
@@ -319,46 +527,124 @@ function dogTopDownSvg(car, { pax = 0, mini = false, wanted = false } = {}) {
   const seatGap = 10;
   const seatsCenterY = mini ? bodyTop + bodyH * 0.52 : bodyTop + bodyH * 0.68;
   const startY = seatsCenterY - ((car.cap - 1) * seatGap) / 2;
+  const seatFilledFill = coat.lightCoat ? "#231F20" : "#FFFFFF";
+  const seatEmptyFill = coat.lightCoat ? "rgba(35,31,32,0.16)" : "rgba(255,255,255,0.18)";
+  const seatStroke = coat.lightCoat ? "rgba(35,31,32,0.78)" : "rgba(255,255,255,0.82)";
   const seats = Array.from({ length: car.cap }, (_, i) => {
     const sy = startY + i * seatGap;
     const filled = i < pax;
-    return `<circle cx="${w / 2}" cy="${sy}" r="3.4" fill="${filled ? "#FFFFFF" : "rgba(35,20,10,0.45)"}" stroke="rgba(255,255,255,0.75)" stroke-width="1"/>`;
+    return `<circle cx="${w / 2}" cy="${sy}" r="3.4" fill="${filled ? seatFilledFill : seatEmptyFill}" stroke="${seatStroke}" stroke-width="1.2"/>`;
   }).join("");
 
   const arrowY = isMini ? bodyTop + 14 : bodyTop + 28;
+  const arrowFill = coat.lightCoat ? "#231F20" : "#FFFFFF";
+  const arrowStroke = coat.lightCoat ? "rgba(255,255,255,0.9)" : "rgba(20,14,10,0.68)";
   const arrowSvg = mini
     ? ""
     : `<path d="M${w / 2} ${arrowY - 9} L${w / 2 + 9} ${arrowY + 1} H${w / 2 + 3.5} V${arrowY + 9} H${w / 2 - 3.5} V${arrowY + 1} H${w / 2 - 9} Z"
-        fill="#FFFFFF" stroke="rgba(35,20,10,0.48)" stroke-width="1.3" stroke-linejoin="round"/>`;
+        fill="${arrowFill}" stroke="${arrowStroke}" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke fill"/>`;
+
+  const bodySpots = coat.spotted
+    ? `<g clip-path="url(#${bodyClipId})">
+        <ellipse cx="${bodyX + 10}" cy="${bodyTop + bodyH * 0.26}" rx="8.5" ry="6.2" transform="rotate(-18 ${bodyX + 10} ${bodyTop + bodyH * 0.26})" fill="${coat.spot}"/>
+        <ellipse cx="${bodyX + bodyW - 8}" cy="${bodyTop + bodyH * 0.5}" rx="9.2" ry="6.8" transform="rotate(22 ${bodyX + bodyW - 8} ${bodyTop + bodyH * 0.5})" fill="${coat.spot}"/>
+        <circle cx="${bodyX + 12}" cy="${bodyTop + bodyH * 0.8}" r="6.4" fill="${coat.spot}"/>
+        ${isMini ? "" : `<ellipse cx="${bodyX + bodyW - 13}" cy="${bodyTop + bodyH * 0.84}" rx="6.2" ry="5" transform="rotate(-14 ${bodyX + bodyW - 13} ${bodyTop + bodyH * 0.84})" fill="${coat.spot}"/>`}
+        <circle cx="${bodyX + bodyW - 10}" cy="${bodyTop + bodyH * 0.22}" r="4.2" fill="${coat.spot}"/>
+      </g>`
+    : "";
+
+  const headSpots = coat.spotted
+    ? `<g clip-path="url(#${headClipId})">
+        <ellipse cx="${w / 2 - 11}" cy="${headCy + 4}" rx="7.2" ry="6.2" transform="rotate(-15 ${w / 2 - 11} ${headCy + 4})" fill="${coat.spot}"/>
+        <circle cx="${w / 2 + 10}" cy="${headCy - 3}" r="5.2" fill="${coat.spot}"/>
+      </g>`
+    : "";
+
+  const rightEarFill = coat.spotted ? coat.earAlt : coat.ear;
+  const rightEarSpot = coat.spotted
+    ? `<circle cx="${w / 2 + 21}" cy="${headCy + 8}" r="4.4" fill="${coat.spot}"/>`
+    : "";
+
+  const eyesSvg = coat.eyeRing
+    ? `<circle cx="${w / 2 - 7}" cy="${headCy - 5}" r="3.1" fill="${coat.eyeRing}"/>
+       <circle cx="${w / 2 + 7}" cy="${headCy - 5}" r="3.1" fill="${coat.eyeRing}"/>
+       <circle cx="${w / 2 - 7}" cy="${headCy - 5.4}" r="1.9" fill="${coat.eyeFill}"/>
+       <circle cx="${w / 2 + 7}" cy="${headCy - 5.4}" r="1.9" fill="${coat.eyeFill}"/>`
+    : `<circle cx="${w / 2 - 7}" cy="${headCy - 5}" r="2.5" fill="${coat.eyeFill}"/>
+       <circle cx="${w / 2 + 7}" cy="${headCy - 5}" r="2.5" fill="${coat.eyeFill}"/>
+       <circle cx="${w / 2 - 7.7}" cy="${headCy - 5.8}" r="0.75" fill="#FFFFFF"/>
+       <circle cx="${w / 2 + 6.3}" cy="${headCy - 5.8}" r="0.75" fill="#FFFFFF"/>`;
 
   const glow = wanted ? `filter:drop-shadow(0 0 6px rgba(254,243,199,0.9));` : "";
 
   return `<svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:100%;display:block;${glow}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <clipPath id="${bodyClipId}">
+        <rect x="${bodyX}" y="${bodyTop}" width="${bodyW}" height="${bodyH}" rx="20"/>
+      </clipPath>
+      <clipPath id="${headClipId}">
+        <circle cx="${w / 2}" cy="${headCy}" r="18"/>
+      </clipPath>
+    </defs>
     <g transform="translate(${vbW / 2},${vbH / 2}) rotate(${rot}) translate(${-w / 2},${-h / 2})">
       <!-- Patitas -->
-      <ellipse cx="${bodyX - 2}" cy="${bodyTop + 14}" rx="6" ry="8" fill="${col}" stroke="rgba(35,20,10,0.32)" stroke-width="1.4"/>
-      <ellipse cx="${bodyX + bodyW + 2}" cy="${bodyTop + 14}" rx="6" ry="8" fill="${col}" stroke="rgba(35,20,10,0.32)" stroke-width="1.4"/>
-      <ellipse cx="${bodyX - 2}" cy="${bodyTop + bodyH - 12}" rx="6" ry="8" fill="${col}" stroke="rgba(35,20,10,0.32)" stroke-width="1.4"/>
-      <ellipse cx="${bodyX + bodyW + 2}" cy="${bodyTop + bodyH - 12}" rx="6" ry="8" fill="${col}" stroke="rgba(35,20,10,0.32)" stroke-width="1.4"/>
-      <!-- Colita -->
-      <path d="M${w / 2} ${bodyTop + bodyH - 2} Q${w / 2 + 12} ${h - 6} ${w / 2 + 8} ${h - 14}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="${bodyX - 2}" cy="${bodyTop + 14}" rx="6" ry="8" fill="${coat.fur}" stroke="${coat.stroke}" stroke-width="1.5"/>
+      <ellipse cx="${bodyX + bodyW + 2}" cy="${bodyTop + 14}" rx="6" ry="8" fill="${coat.fur}" stroke="${coat.stroke}" stroke-width="1.5"/>
+      <ellipse cx="${bodyX - 2}" cy="${bodyTop + bodyH - 12}" rx="6" ry="8" fill="${coat.fur}" stroke="${coat.stroke}" stroke-width="1.5"/>
+      <ellipse cx="${bodyX + bodyW + 2}" cy="${bodyTop + bodyH - 12}" rx="6" ry="8" fill="${coat.fur}" stroke="${coat.stroke}" stroke-width="1.5"/>
+      <!-- Colita con contorno suave -->
+      <path d="M${w / 2} ${bodyTop + bodyH - 2} Q${w / 2 + 12} ${h - 6} ${w / 2 + 8} ${h - 14}" fill="none" stroke="${coat.stroke}" stroke-width="8" stroke-linecap="round"/>
+      <path d="M${w / 2} ${bodyTop + bodyH - 2} Q${w / 2 + 12} ${h - 6} ${w / 2 + 8} ${h - 14}" fill="none" stroke="${coat.fur}" stroke-width="5.2" stroke-linecap="round"/>
       <!-- Cuerpo -->
-      <rect x="${bodyX}" y="${bodyTop}" width="${bodyW}" height="${bodyH}" rx="20" fill="${col}" stroke="rgba(35,20,10,0.34)" stroke-width="2"/>
+      <rect x="${bodyX}" y="${bodyTop}" width="${bodyW}" height="${bodyH}" rx="20" fill="${coat.fur}" stroke="${coat.stroke}" stroke-width="2"/>
+      ${bodySpots}
+      <!-- Contorno cuerpo limpio -->
+      <rect x="${bodyX}" y="${bodyTop}" width="${bodyW}" height="${bodyH}" rx="20" fill="none" stroke="${coat.stroke}" stroke-width="2"/>
       <!-- Collar -->
-      <rect x="${bodyX + 3}" y="${bodyTop + 4}" width="${bodyW - 6}" height="6" rx="3" fill="#FFFBEB" stroke="rgba(35,20,10,0.28)" stroke-width="1"/>
+      <rect x="${bodyX + 3}" y="${bodyTop + 4}" width="${bodyW - 6}" height="6" rx="3" fill="${coat.collar}" stroke="${coat.stroke}" stroke-width="1"/>
       <!-- Orejas caídas -->
-      <ellipse cx="${w / 2 - 20}" cy="${headCy + 4}" rx="7.5" ry="13" transform="rotate(14 ${w / 2 - 20} ${headCy + 4})" fill="${col}" stroke="rgba(35,20,10,0.4)" stroke-width="1.6"/>
-      <ellipse cx="${w / 2 + 20}" cy="${headCy + 4}" rx="7.5" ry="13" transform="rotate(-14 ${w / 2 + 20} ${headCy + 4})" fill="${col}" stroke="rgba(35,20,10,0.4)" stroke-width="1.6"/>
+      <ellipse cx="${w / 2 - 20}" cy="${headCy + 4}" rx="7.5" ry="13" transform="rotate(14 ${w / 2 - 20} ${headCy + 4})" fill="${coat.ear}" stroke="${coat.stroke}" stroke-width="1.6"/>
+      <ellipse cx="${w / 2 + 20}" cy="${headCy + 4}" rx="7.5" ry="13" transform="rotate(-14 ${w / 2 + 20} ${headCy + 4})" fill="${rightEarFill}" stroke="${coat.stroke}" stroke-width="1.6"/>
+      ${rightEarSpot}
       <!-- Cabeza y hocico -->
-      <circle cx="${w / 2}" cy="${headCy}" r="18" fill="${col}" stroke="rgba(35,20,10,0.36)" stroke-width="2"/>
-      <ellipse cx="${w / 2}" cy="${headCy - 12}" rx="9.5" ry="7" fill="rgba(255,255,255,0.26)"/>
-      <ellipse cx="${w / 2}" cy="${headCy - 16}" rx="4.8" ry="3.4" fill="#1F2937"/>
-      <circle cx="${w / 2 - 7}" cy="${headCy - 5}" r="2.3" fill="#1F2937"/>
-      <circle cx="${w / 2 + 7}" cy="${headCy - 5}" r="2.3" fill="#1F2937"/>
+      <circle cx="${w / 2}" cy="${headCy}" r="18" fill="${coat.fur}" stroke="${coat.stroke}" stroke-width="2"/>
+      ${headSpots}
+      <circle cx="${w / 2}" cy="${headCy}" r="18" fill="none" stroke="${coat.stroke}" stroke-width="2"/>
+      <ellipse cx="${w / 2}" cy="${headCy - 11.5}" rx="9.8" ry="7.2" fill="${coat.snout}" stroke="${coat.stroke}" stroke-width="0.9"/>
+      <ellipse cx="${w / 2}" cy="${headCy - 15.8}" rx="4.8" ry="3.4" fill="${coat.nose}"/>
+      <ellipse cx="${w / 2 - 1.2}" cy="${headCy - 16.6}" rx="1.4" ry="0.7" fill="rgba(255,255,255,0.35)"/>
+      ${eyesSvg}
       ${arrowSvg}
       ${seats}
     </g>
   </svg>`;
+}
+
+function applyPaxStyle(el, col, skin, isFirst) {
+  el.dataset.color = col;
+  el.dataset.skin = skin;
+  if (skin === "dogs") {
+    const coat = DOG_PALETTE[col] || DOG_PALETTE.lav;
+    el.style.background = coat.paxBg;
+    el.style.border = `1.5px solid ${coat.paxBorder}`;
+    el.style.color = coat.paxColor;
+    if (isFirst && coat.spotted) {
+      el.style.textShadow = "0 0 3px #FFFFFF, 0 0 4px #FFFFFF";
+    }
+    return;
+  }
+  if (skin === "fish") {
+    const fish = FISH_PALETTE[col] || FISH_PALETTE.sky;
+    el.style.background = fish.paxBg;
+    el.style.border = `1.5px solid ${fish.paxBorder}`;
+    el.style.color = fish.paxColor;
+    if (isFirst) {
+      el.style.textShadow = "0 1px 2px rgba(7,35,56,0.72)";
+    }
+    return;
+  }
+  el.style.background = PALETTE[col]?.bg || "#4D9BE6";
 }
 
 export function isBusJamSolvable(lvl, maxStates = 4200) {
@@ -639,7 +925,8 @@ export function mountBusJam(ctx) {
     body.appendChild(note);
 
     const qEl = document.createElement("div");
-    qEl.className = "bj-queue";
+    qEl.className = `bj-queue skin-${skin}`;
+    qEl.dataset.skin = skin;
     const frontLabel = document.createElement("span");
     frontLabel.style.cssText = "font-size:0.75rem;font-weight:800;white-space:nowrap;flex-shrink:0;";
     frontLabel.textContent = "Fila →";
@@ -647,7 +934,7 @@ export function mountBusJam(ctx) {
     queue.slice(0, 12).forEach((col, i) => {
       const p = document.createElement("div");
       p.className = "bj-pax";
-      p.style.background = PALETTE[col].bg;
+      applyPaxStyle(p, col, skin, i === 0);
       p.textContent = i === 0 ? "★" : "";
       qEl.appendChild(p);
     });
@@ -662,7 +949,8 @@ export function mountBusJam(ctx) {
 
     const baysCount = maxBays();
     const baysEl = document.createElement("div");
-    baysEl.className = "bj-bays";
+    baysEl.className = `bj-bays skin-${skin}`;
+    baysEl.dataset.skin = skin;
     baysEl.style.gridTemplateColumns = `repeat(${baysCount}, minmax(0, 1fr))`;
     for (let i = 0; i < baysCount; i++) {
       const slot = document.createElement("div");
@@ -670,6 +958,7 @@ export function mountBusJam(ctx) {
       const b = bays[i];
       if (b) {
         slot.classList.add("occupied");
+        slot.dataset.color = b.color;
         slot.innerHTML = `<div class="bj-bay-car">${carTopDownSvg(b, { pax: b.pax, mini: true, skin })}</div><span class="bj-seats">${seatDots(b.pax, b.cap)}</span>`;
       } else {
         slot.textContent = i === 5 ? "VIP" : "Libre";
@@ -680,6 +969,7 @@ export function mountBusJam(ctx) {
 
     const gridEl = document.createElement("div");
     gridEl.className = `bj-grid skin-${skin}`;
+    gridEl.dataset.skin = skin;
     gridEl.style.gridTemplateColumns = `repeat(${lvl.cols}, minmax(0, 1fr))`;
     gridEl.style.gridTemplateRows = `repeat(${lvl.rows}, minmax(0, 1fr))`;
 
@@ -701,6 +991,8 @@ export function mountBusJam(ctx) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `bj-car ${free ? "" : "blocked"} ${nextWanted ? "wanted" : ""}`;
+      btn.dataset.color = car.color;
+      btn.dataset.skin = skin;
       btn.style.gridRow = vert ? `${car.r + 1} / span ${car.len}` : String(car.r + 1);
       btn.style.gridColumn = vert ? String(car.c + 1) : `${car.c + 1} / span ${car.len}`;
       btn.style.zIndex = "2";

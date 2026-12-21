@@ -1,6 +1,7 @@
 import { ico } from "../core/icons.js";
 import { sfx } from "../core/audio.js";
 import { hashSeed, mulberry32 } from "../core/rng.js";
+import { BEAR_HATS, RUPEE_SVG } from "../core/rupees.js";
 import {
   addRupees,
   equipItem,
@@ -83,122 +84,614 @@ const BIOMES = [
   },
 ];
 
-export const HATS = [
-  { id: "link", label: "🗡️ Gorro Hyliano", cost: 0 },
-  { id: "none", label: "Sin gorro", cost: 0 },
-  { id: "cap", label: "🧢 Gorra", cost: 30 },
-  { id: "bow", label: "🎀 Moño", cost: 45 },
-  { id: "explorer", label: "🤠 Explorador", cost: 70 },
-  { id: "crown", label: "👑 Corona", cost: 110 },
+const ARCHETYPE_NAMES = [
+  "Ramas Bifurcadas",
+  "Espiral Ascendente",
+  "Terrazas en Zigzag",
+  "Anillo de Islas",
 ];
+
+function boxEdgeGap(a, b) {
+  const dx = Math.max(0, Math.abs(a.x - b.x) - (a.w + b.w) * 0.5);
+  const dz = Math.max(0, Math.abs(a.z - b.z) - (a.d + b.d) * 0.5);
+  return Math.hypot(dx, dz);
+}
+
+function pointToPlatEdgeDist(x, z, p) {
+  const dx = Math.max(0, Math.abs(x - p.x) - p.w * 0.5);
+  const dz = Math.max(0, Math.abs(z - p.z) - p.d * 0.5);
+  return Math.hypot(dx, dz);
+}
+
+function distForEdgeGap(fromPlat, ux, uz, w, d, targetGap) {
+  let lo = 0;
+  let hi = (fromPlat.w + w + fromPlat.d + d) * 0.5 + targetGap + 4;
+  for (let i = 0; i < 16; i++) {
+    const mid = (lo + hi) * 0.5;
+    const cand = { x: fromPlat.x + ux * mid, z: fromPlat.z + uz * mid, w, d };
+    if (boxEdgeGap(fromPlat, cand) < targetGap) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) * 0.5;
+}
+
+function heartSvg(state, size = 17) {
+  if (state === "full") return ico("heart", size);
+  if (state === "empty") return ico("heartOff", size);
+  return `<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6L12 20.5Z" fill="currentColor" stroke="none"/><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>`;
+}
 
 export function getLevel(idx) {
   const rng = mulberry32(hashSeed("bear3d", idx));
   const biome = BIOMES[idx % BIOMES.length];
+  const archetype = idx === 0 ? 0 : Math.floor(rng() * 4);
   const cageTarget = idx === 0 ? 2 : idx < 8 ? 3 : idx < 26 ? 4 : 5;
   const platforms = [];
   const coins = [];
   const enemies = [];
   const cages = [];
   const trees = [];
+  const wizards = [];
+  const bats = [];
 
-  // Altar central de inicio con 4 braseros en las esquinas
-  platforms.push({ x: 0, y: -1.5, z: 0, w: 12, h: 3, d: 12, topY: 0, kind: "main" });
-  trees.push(
-    { x: -4.6, y: 0, z: -4.6 },
-    { x: 4.6, y: 0, z: -4.6 },
-    { x: -4.6, y: 0, z: 4.6 },
-    { x: 4.6, y: 0, z: 4.6 }
-  );
-  coins.push({ x: 0, y: 1.0, z: -3.2 }, { x: -2.8, y: 1.0, z: 0 }, { x: 2.8, y: 1.0, z: 0 });
-
-  // Construir ramas radiales alcanzables con plataformas escalonadas (salto cómodo max dy <= 1.55, gap <= 3.1)
-  const baseAng = rng() * Math.PI * 2;
-  for (let wi = 0; wi < cageTarget; wi++) {
-    const ang = baseAng + (wi * Math.PI * 2) / cageTarget + (rng() - 0.5) * 0.25;
-    const dirX = Math.cos(ang);
-    const dirZ = Math.sin(ang);
-    const steps = (idx < 3 ? 2 : 3) + (wi % 2);
-
-    let prevEdgeDist = 5.6;
-    let curTopY = 0;
-
-    for (let st = 0; st < steps; st++) {
-      const w = 4.4 - (st % 2) * 0.4;
-      const d = 4.4 - (st % 2) * 0.4;
-      const gap = 2.0 + rng() * 0.9; // siempre alcanzable fácil con salto simple o doble salto
-      const centerDist = prevEdgeDist + gap + w * 0.5;
-      const dy = st === 0 ? 0.65 + rng() * 0.55 : (rng() < 0.78 ? 0.8 + rng() * 0.65 : -0.5);
-      curTopY = Math.max(-0.5, curTopY + dy);
-
-      const latJitter = (rng() - 0.5) * 1.4;
-      const px = dirX * centerDist - dirZ * latJitter;
-      const pz = dirZ * centerDist + dirX * latJitter;
-
-      platforms.push({
-        x: px,
-        y: curTopY - 1.0,
-        z: pz,
-        w,
-        h: 2.0,
-        d,
-        topY: curTopY,
-        kind: "plat",
-      });
-      coins.push({ x: px, y: curTopY + 1.05, z: pz });
-
-      if (st >= 1 && rng() < 0.72) {
-        enemies.push({
-          cx: px,
-          cz: pz,
-          y: curTopY,
-          radius: 1.15,
-          speed: 1.3 + Math.min(1.6, idx * 0.05),
-          phase: rng() * Math.PI * 2,
-        });
-      }
-
-      prevEdgeDist = centerDist + w * 0.5;
+  const canPlace = (cand, minClear = 1.0, ignore = null) => {
+    for (const p of platforms) {
+      if (ignore && ignore.has(p)) continue;
+      if (boxEdgeGap(cand, p) < minClear) return false;
     }
+    return true;
+  };
 
-    // Meseta final de esta rama con osito en jaula
-    const goalSize = 6.2;
-    const goalDist = prevEdgeDist + 2.2 + goalSize * 0.5;
-    curTopY += 0.85;
-    const gx = dirX * goalDist;
-    const gz = dirZ * goalDist;
-    platforms.push({
-      x: gx,
-      y: curTopY - 1.2,
-      z: gz,
-      w: goalSize,
-      h: 2.4,
-      d: goalSize,
-      topY: curTopY,
-      kind: "goal",
-    });
-    cages.push({ x: gx, y: curTopY, z: gz, freed: false });
-    coins.push({ x: gx - dirZ * 1.8, y: curTopY + 1.0, z: gz + dirX * 1.8 });
+  const makePlat = (x, z, w, d, topY, kind = "plat", h = 2.0) => ({
+    x,
+    y: topY - h * 0.5,
+    z,
+    w,
+    h,
+    d,
+    topY,
+    kind,
+  });
+
+  const stepFrom = (fromPlat, ang, w, d, desiredGap, dy, kind = "plat") => {
+    const ux = Math.cos(ang);
+    const uz = Math.sin(ang);
+    const clampedGap = Math.max(1.75, Math.min(3.15, desiredGap));
+    const clampedDy = Math.max(-1.4, Math.min(1.65, dy));
+    const dist = distForEdgeGap(fromPlat, ux, uz, w, d, clampedGap);
+    const nextTopY = Math.max(-0.6, fromPlat.topY + clampedDy);
+    return makePlat(fromPlat.x + ux * dist, fromPlat.z + uz * dist, w, d, nextTopY, kind, kind === "goal" ? 2.4 : 2.0);
+  };
+
+  const tryPlaceCoverNear = (host, preferredAng) => {
+    const angles = [preferredAng, preferredAng + Math.PI, preferredAng + Math.PI * 0.5, preferredAng - Math.PI * 0.5];
+    for (const a of angles) {
+      const ux = Math.cos(a);
+      const uz = Math.sin(a);
+      const dist = distForEdgeGap(host, ux, uz, 1.85, 1.85, 0.75);
+      const cov = makePlat(host.x + ux * dist, host.z + uz * dist, 1.85, 1.85, host.topY + 1.65, "cover", 3.2);
+      if (canPlace(cov, 0.55, new Set([host]))) {
+        platforms.push(cov);
+        return cov;
+      }
+    }
+    return null;
+  };
+
+  const connectBridge = (a, b, stoneSize = 3.2, maxStones = 4) => {
+    const gapAB = boxEdgeGap(a, b);
+    if (gapAB <= 3.15 && Math.abs(b.topY - a.topY) <= 1.75) return true;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const centerDist = Math.hypot(dx, dz);
+    if (centerDist < 4) return false;
+    const ux = dx / centerDist;
+    const uz = dz / centerDist;
+    const rayExtent = (w, d) =>
+      Math.min(
+        Math.abs(ux) > 1e-6 ? (w * 0.5) / Math.abs(ux) : Infinity,
+        Math.abs(uz) > 1e-6 ? (d * 0.5) / Math.abs(uz) : Infinity
+      );
+    const rA = rayExtent(a.w, a.d);
+    const rB = rayExtent(b.w, b.d);
+    const span = centerDist - rA - rB;
+    if (span <= 1.0) return false;
+
+    const candidateSizes = [stoneSize, Math.min(stoneSize, 2.9), 2.5];
+    for (const sz of candidateSizes) {
+      const stoneSpan = 2 * rayExtent(sz, sz);
+      const minByDy = Math.max(1, Math.ceil(Math.abs(b.topY - a.topY) / 1.65) - 1);
+      for (let count = minByDy; count <= maxStones; count++) {
+        const eachGap = (span - count * stoneSpan) / (count + 1);
+        if (eachGap < 0.9 || eachGap > 3.15) continue;
+        const placed = [];
+        let ok = true;
+        for (let i = 1; i <= count; i++) {
+          const distAlong = rA + eachGap * i + stoneSpan * (i - 0.5);
+          const t = i / (count + 1);
+          const stone = makePlat(a.x + ux * distAlong, a.z + uz * distAlong, sz, sz, a.topY + (b.topY - a.topY) * t, "plat", 2.0);
+          if (!canPlace(stone, 0.75, new Set([...placed]))) {
+            ok = false;
+            break;
+          }
+          placed.push(stone);
+        }
+        if (!ok) continue;
+        const chain = [a, ...placed, b];
+        let validChain = true;
+        for (let i = 0; i < chain.length - 1; i++) {
+          if (boxEdgeGap(chain[i], chain[i + 1]) > 3.35) validChain = false;
+          if (Math.abs(chain[i + 1].topY - chain[i].topY) > 1.8) validChain = false;
+        }
+        if (validChain) {
+          placed.forEach((st) => {
+            platforms.push(st);
+            coins.push({ x: st.x, y: st.topY + 1.05, z: st.z });
+          });
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const addGoal = (plat, dirX, dirZ) => {
+    cages.push({ x: plat.x, y: plat.topY, z: plat.z, freed: false });
+    coins.push({ x: plat.x - dirZ * 1.7, y: plat.topY + 1.05, z: plat.z + dirX * 1.7 });
     if (idx >= 2) {
       enemies.push({
-        cx: gx,
-        cz: gz,
-        y: curTopY,
-        radius: 1.85,
-        speed: 1.45 + Math.min(1.8, idx * 0.06),
+        cx: plat.x,
+        cz: plat.z,
+        y: plat.topY,
+        radius: 1.75,
+        speed: 1.45 + Math.min(1.75, idx * 0.06),
         phase: rng() * Math.PI * 2,
       });
     }
+  };
+
+  // Altar central de inicio con 4 braseros en las esquinas
+  const mainSize = archetype === 0 ? 11.2 : 10.6;
+  const mainPlat = makePlat(0, 0, mainSize, mainSize, 0, "main", 3.0);
+  platforms.push(mainPlat);
+  const bOff = mainSize * 0.5 - 1.25;
+  trees.push(
+    { x: -bOff, y: 0, z: -bOff },
+    { x: bOff, y: 0, z: -bOff },
+    { x: -bOff, y: 0, z: bOff },
+    { x: bOff, y: 0, z: bOff }
+  );
+  coins.push({ x: 0, y: 1.0, z: -3.0 }, { x: -2.6, y: 1.0, z: 0 }, { x: 2.6, y: 1.0, z: 0 });
+
+  const baseAng = rng() * Math.PI * 2;
+
+  if (archetype === 0) {
+    // Arquetipo 0: Ramas bifurcadas con puentes laterales y pilares de cobertura
+    const splits =
+      cageTarget === 2 ? [1, 1] : cageTarget === 3 ? [2, 1] : cageTarget === 4 ? [2, 2] : [2, 2, 1];
+    const trunkCount = splits.length;
+    const bridgeAnchors = [];
+
+    for (let ti = 0; ti < trunkCount; ti++) {
+      const trunkAng = baseAng + (ti * Math.PI * 2) / trunkCount + (rng() - 0.5) * 0.22;
+      let cur = mainPlat;
+      const trunkSteps = idx < 2 ? 2 : 2 + (ti % 2);
+      for (let st = 0; st < trunkSteps; st++) {
+        const isJunction = st === trunkSteps - 1;
+        const size = isJunction ? 4.8 : 4.2;
+        const gap = 2.1 + rng() * 0.75;
+        const dy = st === 0 ? 0.65 + rng() * 0.45 : 0.6 + rng() * 0.6;
+        const stepAng = trunkAng + (rng() - 0.5) * 0.14;
+        const next = stepFrom(cur, stepAng, size, size, gap, dy, "plat");
+        platforms.push(next);
+        coins.push({ x: next.x, y: next.topY + 1.05, z: next.z });
+        if (st === 1 && rng() < 0.7) {
+          enemies.push({
+            cx: next.x,
+            cz: next.z,
+            y: next.topY,
+            radius: 1.15,
+            speed: 1.3 + Math.min(1.5, idx * 0.05),
+            phase: rng() * Math.PI * 2,
+          });
+        }
+        cur = next;
+      }
+
+      // Pilar de cobertura junto al cruce de bifurcación
+      tryPlaceCoverNear(cur, trunkAng + Math.PI * 0.5);
+      bridgeAnchors.push(cur);
+
+      const subCount = splits[ti];
+      const subAngles = subCount === 2 ? [trunkAng - 0.58, trunkAng + 0.58] : [trunkAng + (rng() < 0.5 ? -0.24 : 0.24)];
+      for (let si = 0; si < subAngles.length; si++) {
+        let subCur = cur;
+        const sAng = subAngles[si];
+        const subSteps = 1 + ((ti + si) % 2);
+        for (let k = 0; k < subSteps; k++) {
+          const sz = 3.8 + (k % 2) * 0.3;
+          const next = stepFrom(
+            subCur,
+            sAng + (rng() - 0.5) * 0.14,
+            sz,
+            sz,
+            2.15 + rng() * 0.75,
+            rng() < 0.75 ? 0.55 + rng() * 0.65 : -0.45,
+            "plat"
+          );
+          platforms.push(next);
+          coins.push({ x: next.x, y: next.topY + 1.05, z: next.z });
+          if (k === 0 && rng() < 0.55) {
+            enemies.push({
+              cx: next.x,
+              cz: next.z,
+              y: next.topY,
+              radius: 1.05,
+              speed: 1.35 + Math.min(1.5, idx * 0.05),
+              phase: rng() * Math.PI * 2,
+            });
+          }
+          subCur = next;
+        }
+        const goal = stepFrom(subCur, sAng, 5.8, 5.8, 2.25 + rng() * 0.55, 0.75 + rng() * 0.4, "goal");
+        platforms.push(goal);
+        addGoal(goal, Math.cos(sAng), Math.sin(sAng));
+        if (si === 0) tryPlaceCoverNear(subCur, sAng - Math.PI * 0.5);
+      }
+    }
+
+    // Puentes laterales entre troncos/ramas adyacentes
+    if (bridgeAnchors.length >= 2) {
+      for (let i = 0; i < bridgeAnchors.length; i++) {
+        const a = bridgeAnchors[i];
+        const b = bridgeAnchors[(i + 1) % bridgeAnchors.length];
+        if (i === 1 && bridgeAnchors.length === 2) break;
+        const midX = (a.x + b.x) * 0.5;
+        const midZ = (a.z + b.z) * 0.5;
+        // Si el punto medio pasa por el altar central, arquearlo hacia afuera para crear un verdadero puente lateral
+        if (Math.hypot(midX, midZ) < 8.5) {
+          const perpAng = Math.atan2(b.z - a.z, b.x - a.x) + Math.PI * 0.5;
+          const archR = Math.hypot(a.x, a.z) + 1.5;
+          const archPlat = makePlat(
+            Math.cos(perpAng) * archR,
+            Math.sin(perpAng) * archR,
+            4.0,
+            4.0,
+            (a.topY + b.topY) * 0.5 + 0.5,
+            "plat"
+          );
+          if (canPlace(archPlat, 1.3)) {
+            const ok1 = connectBridge(a, archPlat, 3.1, 3);
+            if (ok1) {
+              platforms.push(archPlat);
+              coins.push({ x: archPlat.x, y: archPlat.topY + 1.05, z: archPlat.z });
+              connectBridge(archPlat, b, 3.1, 3);
+            }
+          }
+        } else {
+          connectBridge(a, b, 3.2, 4);
+        }
+      }
+    }
+  } else if (archetype === 1) {
+    // Arquetipo 1: Espiral ascendente alrededor de la cámara con desniveles progresivos y atajos de salto
+    const spin = rng() < 0.5 ? 1 : -1;
+    const totalSteps = 9 + cageTarget * 2;
+    const goalIndices = new Set();
+    for (let g = 0; g < cageTarget; g++) {
+      const gi = Math.round(3 + ((totalSteps - 4) * g) / Math.max(1, cageTarget - 1));
+      goalIndices.add(Math.min(totalSteps - 1, gi));
+    }
+
+    const spiralPlats = [];
+    let curAng = baseAng;
+    let curR = 8.4;
+    const rStep = 13.5 / Math.max(1, totalSteps - 1);
+    let curTopY = 0;
+
+    for (let i = 0; i < totalSteps; i++) {
+      const isGoal = goalIndices.has(i);
+      const sz = isGoal ? 5.6 : i % 3 === 0 ? 4.3 : 3.7;
+      const desiredGap = isGoal ? 2.25 : 2.15 + rng() * 0.65;
+      const dy =
+        i === 0
+          ? 0.85
+          : isGoal
+          ? 0.75 + rng() * 0.45
+          : i % 5 === 0
+          ? -0.35 + rng() * 0.45
+          : 0.55 + rng() * 0.65;
+      curTopY = Math.max(0.2, curTopY + dy);
+
+      let next;
+      if (i === 0) {
+        next = stepFrom(mainPlat, curAng, sz, sz, desiredGap, dy, isGoal ? "goal" : "plat");
+        curR = Math.hypot(next.x, next.z);
+      } else {
+        const prev = spiralPlats[i - 1];
+        const targetR = curR + rStep;
+        let lo = 0.14;
+        let hi = 0.95;
+        for (let iter = 0; iter < 16; iter++) {
+          const mid = (lo + hi) * 0.5;
+          const aTry = curAng + spin * mid;
+          const cand = { x: Math.cos(aTry) * targetR, z: Math.sin(aTry) * targetR, w: sz, d: sz };
+          if (boxEdgeGap(prev, cand) < desiredGap) lo = mid;
+          else hi = mid;
+        }
+        curAng += spin * ((lo + hi) * 0.5);
+        curR = targetR;
+        next = makePlat(Math.cos(curAng) * curR, Math.sin(curAng) * curR, sz, sz, curTopY, isGoal ? "goal" : "plat", isGoal ? 2.4 : 2.0);
+      }
+
+      platforms.push(next);
+      spiralPlats.push(next);
+      if (isGoal) {
+        addGoal(next, Math.cos(curAng), Math.sin(curAng));
+      } else {
+        coins.push({ x: next.x, y: next.topY + 1.05, z: next.z });
+        if (i >= 2 && i % 3 === 1 && rng() < 0.72) {
+          enemies.push({
+            cx: next.x,
+            cz: next.z,
+            y: next.topY,
+            radius: 1.05,
+            speed: 1.35 + Math.min(1.5, idx * 0.05),
+            phase: rng() * Math.PI * 2,
+          });
+        }
+        if (i % 4 === 2) {
+          tryPlaceCoverNear(next, curAng);
+        }
+      }
+    }
+
+    // Atajos de salto entre vueltas de la espiral (y desde el altar hacia tramo medio)
+    let shortcutsBuilt = 0;
+    for (let i = 0; i < spiralPlats.length - 5 && shortcutsBuilt < 2; i++) {
+      const a = i === 0 ? mainPlat : spiralPlats[i];
+      for (let j = i + 5; j < spiralPlats.length; j++) {
+        const b = spiralPlats[j];
+        const gap = boxEdgeGap(a, b);
+        const dy = b.topY - a.topY;
+        if (gap > 3.5 && gap < 11.5 && dy > 0.5 && dy <= 3.3) {
+          if (connectBridge(a, b, 2.9, 2)) {
+            shortcutsBuilt++;
+            break;
+          }
+        }
+      }
+    }
+  } else if (archetype === 2) {
+    // Arquetipo 2: Zigzag de terrazas y pasos estrechos (pilares chicos alternados con mesetas de descanso/cobertura)
+    const splits =
+      cageTarget === 2 ? [1, 1] : cageTarget === 3 ? [2, 1] : cageTarget === 4 ? [2, 2] : [2, 2, 1];
+    const corrCount = splits.length;
+
+    for (let ci = 0; ci < corrCount; ci++) {
+      const axisAng = baseAng + (ci * Math.PI * 2) / corrCount + (rng() - 0.5) * 0.18;
+      const cagesHere = splits[ci];
+      const segments = cagesHere === 2 ? 2 : 2;
+      let cur = mainPlat;
+      let side = ci % 2 === 0 ? 1 : -1;
+
+      for (let seg = 0; seg < segments; seg++) {
+        // Dos pilares estrechos haciendo zigzag antes de cada meseta amplia
+        for (let ns = 0; ns < 2; ns++) {
+          const zigAng = axisAng + side * (ns === 0 ? 0.56 : 0.22);
+          const narrowSz = 2.85 + (ns % 2) * 0.25;
+          const narrow = stepFrom(
+            cur,
+            zigAng,
+            narrowSz,
+            narrowSz,
+            2.15 + rng() * 0.7,
+            0.45 + rng() * 0.65,
+            "plat"
+          );
+          platforms.push(narrow);
+          coins.push({ x: narrow.x, y: narrow.topY + 1.1, z: narrow.z });
+          cur = narrow;
+        }
+
+        // Meseta amplia de descanso/cobertura o meta
+        const isGoalTerrace = (cagesHere === 2 && seg === 0) || seg === segments - 1;
+        const terraceAng = axisAng - side * 0.32;
+        const tw = isGoalTerrace ? 5.8 : 5.6;
+        const td = isGoalTerrace ? 5.6 : 5.2;
+        const terrace = stepFrom(
+          cur,
+          terraceAng,
+          tw,
+          td,
+          2.15 + rng() * 0.6,
+          seg === 0 ? 0.65 + rng() * 0.5 : rng() < 0.7 ? 0.75 + rng() * 0.55 : -0.35,
+          isGoalTerrace ? "goal" : "plat"
+        );
+        platforms.push(terrace);
+
+        // Pilar de cobertura junto a la meseta de descanso
+        tryPlaceCoverNear(terrace, terraceAng + side * Math.PI * 0.5);
+
+        if (isGoalTerrace) {
+          addGoal(terrace, Math.cos(terraceAng), Math.sin(terraceAng));
+        } else {
+          coins.push({ x: terrace.x, y: terrace.topY + 1.05, z: terrace.z });
+          enemies.push({
+            cx: terrace.x,
+            cz: terrace.z,
+            y: terrace.topY,
+            radius: 1.55,
+            speed: 1.35 + Math.min(1.6, idx * 0.05),
+            phase: rng() * Math.PI * 2,
+          });
+        }
+        cur = terrace;
+        side *= -1;
+      }
+    }
+  } else {
+    // Arquetipo 3: Anillo de islas interconectadas con múltiples caminos hacia las jaulas
+    const ringCount = Math.max(6, cageTarget * 2);
+    const ringR = cageTarget >= 5 ? 21.0 : cageTarget >= 4 ? 19.0 : 17.0;
+    const wavePhase = rng() * Math.PI * 2;
+    const goalSlots = new Set();
+    for (let g = 0; g < cageTarget; g++) {
+      goalSlots.add(Math.floor((g * ringCount) / cageTarget));
+    }
+
+    const ringIslands = [];
+    for (let i = 0; i < ringCount; i++) {
+      const ang = baseAng + (i * Math.PI * 2) / ringCount;
+      const r = ringR + (i % 2 === 0 ? 0.8 : -0.6);
+      const isGoal = goalSlots.has(i);
+      const sz = isGoal ? 5.6 : 4.4;
+      const topY = Math.max(0.4, 2.0 + Math.sin(ang * 2 + wavePhase) * 1.1 + Math.cos(ang + wavePhase) * 0.4);
+      const isl = makePlat(Math.cos(ang) * r, Math.sin(ang) * r, sz, sz, topY, isGoal ? "goal" : "plat", isGoal ? 2.4 : 2.0);
+      platforms.push(isl);
+      ringIslands.push({ plat: isl, ang, isGoal });
+
+      if (isGoal) {
+        addGoal(isl, Math.cos(ang), Math.sin(ang));
+      } else {
+        coins.push({ x: isl.x, y: isl.topY + 1.05, z: isl.z });
+        if (rng() < 0.65) {
+          enemies.push({
+            cx: isl.x,
+            cz: isl.z,
+            y: isl.topY,
+            radius: 1.2,
+            speed: 1.3 + Math.min(1.6, idx * 0.05),
+            phase: rng() * Math.PI * 2,
+          });
+        }
+      }
+    }
+
+    // Conectar el perímetro completo del anillo con pasos alcanzables
+    for (let i = 0; i < ringCount; i++) {
+      const a = ringIslands[i].plat;
+      const b = ringIslands[(i + 1) % ringCount].plat;
+      connectBridge(a, b, 3.3, 4);
+    }
+
+    // Múltiples radios desde el altar central al anillo (2 o 3 caminos de entrada)
+    const spokeCount = cageTarget >= 4 ? 3 : 2;
+    for (let s = 0; s < spokeCount; s++) {
+      const targetIdx = Math.floor((s * ringCount) / spokeCount + 1) % ringCount;
+      const target = ringIslands[targetIdx].plat;
+      connectBridge(mainPlat, target, 3.6, 4);
+    }
+
+    // Pilares de cobertura externos en islas conectoras del anillo (después de tender los puentes)
+    for (let i = 0; i < ringCount; i++) {
+      if (!ringIslands[i].isGoal && i % 2 === 1) {
+        tryPlaceCoverNear(ringIslands[i].plat, ringIslands[i].ang);
+      }
+    }
+  }
+
+  // Magos en torres altas e inaccesibles: 1 en nivel 1, 2 en niveles 2-5, 3 en niveles 6+
+  const wizardCount = idx === 0 ? 1 : idx <= 4 ? 2 : 3;
+  const towerFootprintR = 1.35;
+  const minClearanceToPlatEdge = 7.4 + towerFootprintR; // >= 7.4 u desde borde de torre (y >= 8.75 u desde centro)
+  let maxPlatDist = 14;
+  for (const p of platforms) {
+    const d = Math.hypot(p.x, p.z) + Math.max(p.w, p.d) * 0.5;
+    if (d > maxPlatDist) maxPlatDist = d;
+  }
+
+  const wizardCandidates = [];
+  const maxScanR = Math.min(48, maxPlatDist + 13);
+  for (let r = 11; r <= maxScanR; r += 2.6) {
+    for (let aIdx = 0; aIdx < 36; aIdx++) {
+      const a = (aIdx / 36) * Math.PI * 2 + (idx * 0.17);
+      const wx = Math.cos(a) * r;
+      const wz = Math.sin(a) * r;
+      let minDist = Infinity;
+      let nearMaxTopY = 0;
+      for (const p of platforms) {
+        const ed = pointToPlatEdgeDist(wx, wz, p);
+        if (ed < minDist) minDist = ed;
+        if (ed < 26 && p.topY > nearMaxTopY) nearMaxTopY = p.topY;
+      }
+      if (minDist >= minClearanceToPlatEdge && minDist <= minClearanceToPlatEdge + 8.5) {
+        wizardCandidates.push({ x: wx, z: wz, minDist, nearMaxTopY });
+      }
+    }
+  }
+
+  for (let wi = 0; wi < wizardCount; wi++) {
+    let best = null;
+    let bestScore = -Infinity;
+    for (const c of wizardCandidates) {
+      let minWizDist = 30;
+      for (const w of wizards) {
+        const dw = Math.hypot(c.x - w.x, c.z - w.z);
+        if (dw < minWizDist) minWizDist = dw;
+      }
+      if (minWizDist < 12) continue;
+      // Preferir distancia ideal ~10-13 u (visible y en rango de disparo < 34 u, siempre inaccesible)
+      const distPenalty = Math.abs(c.minDist - (minClearanceToPlatEdge + 2.4)) * 1.2;
+      const score = Math.min(28, minWizDist) - distPenalty + rng() * 0.6;
+      if (score > bestScore) {
+        bestScore = score;
+        best = c;
+      }
+    }
+    if (!best) {
+      // Respaldo garantizado fuera del perímetro de plataformas
+      const fa = baseAng + (wi * Math.PI * 2) / wizardCount + 0.4;
+      const fr = maxPlatDist + minClearanceToPlatEdge + 1.5;
+      let globalMaxY = 0;
+      for (const p of platforms) if (p.topY > globalMaxY) globalMaxY = p.topY;
+      best = { x: Math.cos(fa) * fr, z: Math.sin(fa) * fr, nearMaxTopY: globalMaxY };
+    }
+    const topY = Math.max(5.5, best.nearMaxTopY + 5.2 + rng() * 1.4);
+    wizards.push({
+      x: best.x,
+      z: best.z,
+      topY,
+      fireInterval: Math.max(1.9, 2.8 - idx * 0.085),
+      projSpeed: Math.min(12.5, 9.5 + idx * 0.25),
+      initialDelay: 1.1 + wi * 0.85 + rng() * 0.5,
+    });
+  }
+
+  // Murciélagos perseguidores: escalan de 1-2 en niveles iniciales hasta 4-6 en niveles avanzados
+  const batCount = idx === 0 ? 1 : idx <= 2 ? 2 : idx <= 5 ? 3 : idx <= 9 ? 4 : idx <= 14 ? 5 : 6;
+  const batAnchors = platforms.filter((p) => p.kind !== "main" && p.kind !== "cover" && Math.hypot(p.x, p.z) >= 8.5);
+  for (let bi = 0; bi < batCount; bi++) {
+    const anchor =
+      batAnchors.length > 0
+        ? batAnchors[Math.floor(((bi + 0.5) * batAnchors.length) / batCount) % batAnchors.length]
+        : { x: Math.cos(baseAng + bi) * 12, z: Math.sin(baseAng + bi) * 12, topY: 1.5 };
+    const homeY = anchor.topY + 2.3 + rng() * 0.7;
+    bats.push({
+      x: anchor.x,
+      y: homeY,
+      z: anchor.z,
+      homeX: anchor.x,
+      homeY,
+      homeZ: anchor.z,
+      orbitR: 1.9 + rng() * 1.3,
+      speed: Math.min(5.4, 4.4 + idx * 0.08 + rng() * 0.25),
+      phase: rng() * Math.PI * 2,
+    });
   }
 
   return {
     name: `${biome.name} #${idx + 1}`,
+    archetype,
+    archetypeName: ARCHETYPE_NAMES[archetype],
     biome,
     platforms,
     coins,
     enemies,
     cages,
     trees,
+    wizards,
+    bats,
   };
 }
 
@@ -370,6 +863,9 @@ export function mountBear3D(ctx) {
   let cageVisuals = [];
   let coinVisuals = [];
   let enemyVisuals = [];
+  let wizardVisuals = [];
+  let batVisuals = [];
+  let projectiles = [];
   let flameVisuals = [];
   let particles = [];
 
@@ -380,6 +876,7 @@ export function mountBear3D(ctx) {
   let levelCleared = false;
   let sharedSparkleGeo = null;
   const sparkleMatPool = new Map();
+  let projAssets = null;
 
   function persistProg() {
     setExtraState("bear3d", prog);
@@ -389,7 +886,12 @@ export function mountBear3D(ctx) {
     if (!hudEl || !activeLvl || !bear) return;
     const rescued = activeLvl.cages.filter((c) => c.freed).length;
     const total = activeLvl.cages.length;
-    const hearts = ico("heart", 17).repeat(Math.max(0, bear.hp)) + ico("heartOff", 17).repeat(Math.max(0, 3 - bear.hp));
+    const maxHearts = Math.ceil((bear.maxHp || 6) / 2);
+    let hearts = "";
+    for (let i = 0; i < maxHearts; i++) {
+      const rem = bear.hp - i * 2;
+      hearts += heartSvg(rem >= 2 ? "full" : rem === 1 ? "half" : "empty", 17);
+    }
     let nearestDist = null;
     for (const c of activeLvl.cages) {
       if (c.freed) continue;
@@ -408,13 +910,14 @@ export function mountBear3D(ctx) {
   function renderHatsBar() {
     if (!hatsEl) return;
     hatsEl.innerHTML = "";
-    HATS.forEach((h) => {
+    BEAR_HATS.forEach((h) => {
       const owned = hasItem("hats", h.id);
       const eq = (getEquipped("bearHat") || prog.equippedHat) === h.id;
       const b = document.createElement("button");
       b.type = "button";
       b.className = `b3-hat-chip ${eq ? "active" : ""}`;
-      b.textContent = eq ? `${h.label} ✓` : owned ? h.label : `${h.label} (${h.cost} 💎)`;
+      const label = `${h.icon} ${h.name}`;
+      b.innerHTML = eq ? `${label} ✓` : owned ? label : `${label} (${h.cost} ${RUPEE_SVG})`;
       b.addEventListener("click", () => {
         if (owned) {
           prog.equippedHat = h.id;
@@ -722,21 +1225,87 @@ export function mountBear3D(ctx) {
     }
   }
 
-  function cleanupScene() {
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
+  function disposeDynamicPools() {
     if (sharedSparkleGeo) {
       sharedSparkleGeo.dispose();
       sharedSparkleGeo = null;
     }
     sparkleMatPool.forEach((m) => m.dispose());
     sparkleMatPool.clear();
+    if (projAssets) {
+      projAssets.coreGeo.dispose();
+      projAssets.auraGeo.dispose();
+      projAssets.tailGeo.dispose();
+      projAssets.coreMat.dispose();
+      projAssets.auraMat.dispose();
+      projAssets.tailMat.dispose();
+      projAssets = null;
+    }
+  }
+
+  function spawnWizardProjectile(ox, oy, oz, dx, dy, dz, speed) {
+    if (!THREE || !scene || !projAssets) return;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const uz = dz / len;
+
+    const grp = new THREE.Group();
+    const core = new THREE.Mesh(projAssets.coreGeo, projAssets.coreMat);
+    const aura = new THREE.Mesh(projAssets.auraGeo, projAssets.auraMat);
+    const tail = new THREE.Mesh(projAssets.tailGeo, projAssets.tailMat);
+    tail.rotation.x = Math.PI / 2;
+    tail.position.z = -0.52;
+    grp.add(core, aura, tail);
+    grp.position.set(ox, oy, oz);
+    grp.lookAt(ox + ux, oy + uy, oz + uz);
+    scene.add(grp);
+
+    projectiles.push({
+      mesh: grp,
+      core,
+      x: ox,
+      y: oy,
+      z: oz,
+      vx: ux * speed,
+      vy: uy * speed,
+      vz: uz * speed,
+      life: 4.5,
+      trailTimer: 0,
+    });
+  }
+
+  function damageBear(amount, knockX = 0, knockZ = 0, knockY = 5.0, invulnSec = 1.3) {
+    bear.hp = Math.max(0, bear.hp - amount);
+    bear.invuln = invulnSec;
+    bear.vx = knockX;
+    bear.vz = knockZ;
+    bear.vy = knockY;
+    sfx.error();
+    if (bear.hp <= 0) {
+      bear.hp = bear.maxHp;
+      bear.x = 0;
+      bear.y = 1.5;
+      bear.z = 0;
+      bear.vx = 0;
+      bear.vy = 0;
+      bear.vz = 0;
+      bear.invuln = 1.5;
+      showToast("¡Te recuperaste en la isla central!");
+    }
+    updateHud();
+  }
+
+  function cleanupScene() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
     if (scene) {
       disposeThreeTree(scene);
       scene = null;
     }
+    disposeDynamicPools();
     if (renderer) {
       renderer.setAnimationLoop(null);
       renderer.dispose();
@@ -763,7 +1332,8 @@ export function mountBear3D(ctx) {
       jumpBufTimer: 0,
       dashTimer: 0,
       invuln: 0,
-      hp: 3,
+      maxHp: 6,
+      hp: 6,
       walkPhase: 0,
       runPhase: 0,
       runBlend: 0,
@@ -779,15 +1349,39 @@ export function mountBear3D(ctx) {
       scene.remove(ch);
       disposeThreeTree(ch);
     }
+    disposeDynamicPools();
     cageVisuals = [];
     coinVisuals = [];
     enemyVisuals = [];
+    wizardVisuals = [];
+    batVisuals = [];
+    projectiles = [];
     flameVisuals = [];
     particles = [];
 
+    projAssets = {
+      coreGeo: new THREE.OctahedronGeometry(0.25, 0),
+      auraGeo: new THREE.SphereGeometry(0.4, 10, 10),
+      tailGeo: new THREE.ConeGeometry(0.22, 0.9, 8),
+      coreMat: new THREE.MeshBasicMaterial({ color: 0xfef08a }),
+      auraMat: new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.52, depthWrite: false }),
+      tailMat: new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.38, depthWrite: false }),
+    };
+
     const b = activeLvl.biome;
+    let maxWorldR = 32;
+    for (const p of activeLvl.platforms) {
+      const r = Math.hypot(p.x, p.z) + Math.max(p.w, p.d) * 0.5;
+      if (r > maxWorldR) maxWorldR = r;
+    }
+    for (const w of activeLvl.wizards) {
+      const r = Math.hypot(w.x, w.z) + 2.5;
+      if (r > maxWorldR) maxWorldR = r;
+    }
+    const chamberRadius = Math.max(60, Math.ceil(maxWorldR + 14));
+
     scene.background = new THREE.Color(b.sky);
-    scene.fog = new THREE.Fog(b.fog, 22, 68);
+    scene.fog = new THREE.Fog(b.fog, 26, Math.max(76, chamberRadius + 18));
 
     // Iluminación de mazmorra: luz cenital + rebote de abismo + direccional + punto central en altar
     const hemi = new THREE.HemisphereLight(b.light, b.hemiGround, 0.92);
@@ -812,20 +1406,21 @@ export function mountBear3D(ctx) {
       main: new THREE.MeshStandardMaterial({ map: capTexMain, roughness: 0.78 }),
       goal: new THREE.MeshStandardMaterial({ map: capTexGoal, roughness: 0.68, emissive: 0x3b2a08, emissiveIntensity: 0.22 }),
       plat: new THREE.MeshStandardMaterial({ map: capTexPlat, roughness: 0.82 }),
+      cover: new THREE.MeshStandardMaterial({ map: capTexPlat, roughness: 0.86, color: 0xcbd5e1 }),
     };
 
     // Entorno envolvente de mazmorra: cámara circular de piedra + piso de bruma abisal + 8 columnas lejanas
     const chamberWall = new THREE.Mesh(
-      new THREE.CylinderGeometry(60, 60, 78, 24, 1, true),
+      new THREE.CylinderGeometry(chamberRadius, chamberRadius, 84, 24, 1, true),
       new THREE.MeshStandardMaterial({ map: wallBrickTex, roughness: 0.96, side: THREE.BackSide })
     );
-    chamberWall.position.y = 8;
+    chamberWall.position.y = 10;
     chamberWall.matrixAutoUpdate = false;
     chamberWall.updateMatrix();
     scene.add(chamberWall);
 
     const abyssFloor = new THREE.Mesh(
-      new THREE.CircleGeometry(62, 24),
+      new THREE.CircleGeometry(chamberRadius + 2, 24),
       new THREE.MeshBasicMaterial({ color: b.fog })
     );
     abyssFloor.rotation.x = -Math.PI / 2;
@@ -834,12 +1429,12 @@ export function mountBear3D(ctx) {
     abyssFloor.updateMatrix();
     scene.add(abyssFloor);
 
-    const bgColGeo = new THREE.BoxGeometry(4.2, 58, 4.2);
+    const bgColGeo = new THREE.BoxGeometry(4.2, 64, 4.2);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.35;
-      const dist = 42 + (i % 2) * 5;
+      const dist = chamberRadius - 12 + (i % 2) * 4;
       const col = new THREE.Mesh(bgColGeo, pillarMat);
-      col.position.set(Math.cos(a) * dist, 5, Math.sin(a) * dist);
+      col.position.set(Math.cos(a) * dist, 7, Math.sin(a) * dist);
       col.rotation.y = a;
       col.matrixAutoUpdate = false;
       col.updateMatrix();
@@ -856,7 +1451,7 @@ export function mountBear3D(ctx) {
       const shaftH = Math.max(8, shaftTop - ABYSS_Y);
 
       const shaft = new THREE.Mesh(
-        new THREE.BoxGeometry(Math.max(1.8, p.w - 0.42), shaftH, Math.max(1.8, p.d - 0.42)),
+        new THREE.BoxGeometry(Math.max(1.4, p.w - 0.36), shaftH, Math.max(1.4, p.d - 0.36)),
         p.kind === "main" ? mainPillarMat : pillarMat
       );
       shaft.position.y = shaftTop - shaftH * 0.5;
@@ -884,6 +1479,206 @@ export function mountBear3D(ctx) {
       group.matrixAutoUpdate = false;
       group.updateMatrix();
       scene.add(group);
+    });
+
+    // Torres arcanas inaccesibles + Magos con túnica, sombrero puntiagudo, ojos brillantes y báculo
+    const wizCollarGeo = new THREE.CylinderGeometry(1.36, 1.18, 0.36, 8);
+    const wizCapGeo = new THREE.CylinderGeometry(1.44, 1.36, 0.32, 8);
+    const wizRuneRingGeo = new THREE.TorusGeometry(1.22, 0.075, 6, 16);
+    const wizMerlonGeo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+    const wizRobeGeo = new THREE.ConeGeometry(0.54, 1.36, 10);
+    const wizMantleGeo = new THREE.ConeGeometry(0.52, 0.36, 10);
+    const wizSashGeo = new THREE.TorusGeometry(0.5, 0.045, 6, 12);
+    const wizHeadGeo = new THREE.SphereGeometry(0.28, 12, 10);
+    const wizEyeGeo = new THREE.SphereGeometry(0.056, 8, 8);
+    const wizBrimGeo = new THREE.CylinderGeometry(0.52, 0.56, 0.06, 12);
+    const wizBandGeo = new THREE.CylinderGeometry(0.31, 0.33, 0.09, 12);
+    const wizHatConeGeo = new THREE.ConeGeometry(0.32, 0.9, 10);
+    const wizPoleGeo = new THREE.CylinderGeometry(0.045, 0.055, 1.9, 8);
+    const wizProngGeo = new THREE.TorusGeometry(0.14, 0.028, 6, 10);
+    const wizCrystalGeo = new THREE.OctahedronGeometry(0.2, 0);
+    const wizHaloGeo = new THREE.SphereGeometry(0.34, 10, 10);
+
+    const wizRuneMat = new THREE.MeshBasicMaterial({ color: b.flame });
+    const wizRobeMat = new THREE.MeshStandardMaterial({ color: 0x341957, roughness: 0.78 });
+    const wizMantleMat = new THREE.MeshStandardMaterial({ color: 0x4c2480, roughness: 0.72 });
+    const wizGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.38, metalness: 0.35 });
+    const wizShadowHeadMat = new THREE.MeshStandardMaterial({ color: 0x12091c, roughness: 0.9 });
+    const wizEyeMat = new THREE.MeshBasicMaterial({ color: 0xffe45e });
+    const wizHatMat = new THREE.MeshStandardMaterial({ color: 0x261144, roughness: 0.75 });
+    const wizStaffMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1d, roughness: 0.8 });
+
+    activeLvl.wizards.forEach((wz) => {
+      const towerGrp = new THREE.Group();
+      towerGrp.position.set(wz.x, 0, wz.z);
+
+      const shaftTop = wz.topY - 0.66;
+      const shaftH = Math.max(14, shaftTop - ABYSS_Y);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.38, shaftH, 8), pillarMat);
+      shaft.position.y = shaftTop - shaftH * 0.5;
+      shaft.matrixAutoUpdate = false;
+      shaft.updateMatrix();
+
+      const collar = new THREE.Mesh(wizCollarGeo, trimMat);
+      collar.position.y = wz.topY - 0.48;
+      collar.matrixAutoUpdate = false;
+      collar.updateMatrix();
+
+      const runeRing = new THREE.Mesh(wizRuneRingGeo, wizRuneMat);
+      runeRing.rotation.x = Math.PI / 2;
+      runeRing.position.y = wz.topY - 0.78;
+      runeRing.matrixAutoUpdate = false;
+      runeRing.updateMatrix();
+
+      const cap = new THREE.Mesh(wizCapGeo, trimMat);
+      cap.position.y = wz.topY - 0.16;
+      cap.matrixAutoUpdate = false;
+      cap.updateMatrix();
+
+      towerGrp.add(shaft, collar, runeRing, cap);
+      for (let m = 0; m < 4; m++) {
+        const ma = (m * Math.PI) / 2 + Math.PI / 4;
+        const merlon = new THREE.Mesh(wizMerlonGeo, trimMat);
+        merlon.position.set(Math.cos(ma) * 1.18, wz.topY + 0.14, Math.sin(ma) * 1.18);
+        merlon.matrixAutoUpdate = false;
+        merlon.updateMatrix();
+        towerGrp.add(merlon);
+      }
+
+      // Mago articulado que gira mirando hacia Osito
+      const wizardRig = new THREE.Group();
+      wizardRig.position.y = wz.topY;
+
+      const robe = new THREE.Mesh(wizRobeGeo, wizRobeMat);
+      robe.position.y = 0.68;
+      const sash = new THREE.Mesh(wizSashGeo, wizGoldMat);
+      sash.rotation.x = Math.PI / 2;
+      sash.position.y = 0.14;
+      const mantle = new THREE.Mesh(wizMantleGeo, wizMantleMat);
+      mantle.position.y = 1.18;
+      const head = new THREE.Mesh(wizHeadGeo, wizShadowHeadMat);
+      head.position.y = 1.48;
+
+      const eyeL = new THREE.Mesh(wizEyeGeo, wizEyeMat);
+      eyeL.position.set(-0.11, 1.5, 0.24);
+      const eyeR = new THREE.Mesh(wizEyeGeo, wizEyeMat);
+      eyeR.position.set(0.11, 1.5, 0.24);
+
+      const brim = new THREE.Mesh(wizBrimGeo, wizHatMat);
+      brim.position.y = 1.66;
+      const band = new THREE.Mesh(wizBandGeo, wizGoldMat);
+      band.position.y = 1.72;
+      const hatCone = new THREE.Mesh(wizHatConeGeo, wizRobeMat);
+      hatCone.position.set(0, 2.12, -0.05);
+      hatCone.rotation.x = -0.18;
+
+      // Báculo con cristal luminoso (material propio por mago para telegrafiar su carga)
+      const staffGroup = new THREE.Group();
+      staffGroup.position.set(0.48, 1.02, 0.22);
+      const pole = new THREE.Mesh(wizPoleGeo, wizStaffMat);
+      pole.position.y = 0.12;
+      const prong = new THREE.Mesh(wizProngGeo, wizGoldMat);
+      prong.position.y = 1.1;
+
+      const crystalMat = new THREE.MeshStandardMaterial({
+        color: 0xd8b4fe,
+        emissive: 0xa855f7,
+        emissiveIntensity: 0.75,
+        roughness: 0.2,
+      });
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: 0xf0abfc,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+      });
+      const crystalMesh = new THREE.Mesh(wizCrystalGeo, crystalMat);
+      crystalMesh.position.y = 1.24;
+      const haloMesh = new THREE.Mesh(wizHaloGeo, haloMat);
+      haloMesh.position.y = 1.24;
+
+      staffGroup.add(pole, prong, crystalMesh, haloMesh);
+      wizardRig.add(robe, sash, mantle, head, eyeL, eyeR, brim, band, hatCone, staffGroup);
+      towerGrp.add(wizardRig);
+      scene.add(towerGrp);
+
+      wizardVisuals.push({
+        data: wz,
+        towerGrp,
+        wizardRig,
+        staffGroup,
+        crystalMesh,
+        crystalMat,
+        haloMesh,
+        haloMat,
+        cooldown: wz.initialDelay,
+        charging: false,
+        chargeTimer: 0,
+        worldCrystalPos: new THREE.Vector3(),
+      });
+    });
+
+    // Murciélagos perseguidores (cuerpo oscuro/violeta, orejitas puntiagudas, ojos ámbar/rojos, alas articuladas)
+    const batBodyGeo = new THREE.SphereGeometry(0.32, 12, 10);
+    const batEarGeo = new THREE.ConeGeometry(0.11, 0.28, 6);
+    const batEyeGeo = new THREE.SphereGeometry(0.06, 8, 8);
+    const batWingInnerGeo = new THREE.BoxGeometry(0.52, 0.04, 0.36);
+    const batWingTipGeo = new THREE.BoxGeometry(0.4, 0.035, 0.24);
+    const batBodyMat = new THREE.MeshStandardMaterial({ color: 0x2b183d, emissive: 0x140822, roughness: 0.72 });
+    const batWingMat = new THREE.MeshStandardMaterial({ color: 0x1b0f2a, roughness: 0.82 });
+    const batEyeMat = new THREE.MeshBasicMaterial({ color: 0xff5a1f });
+
+    activeLvl.bats.forEach((bt) => {
+      const batGrp = new THREE.Group();
+      const body = new THREE.Mesh(batBodyGeo, batBodyMat);
+      body.scale.set(1.04, 0.88, 1.24);
+      const earL = new THREE.Mesh(batEarGeo, batBodyMat);
+      earL.position.set(-0.16, 0.28, 0.08);
+      earL.rotation.z = 0.26;
+      const earR = new THREE.Mesh(batEarGeo, batBodyMat);
+      earR.position.set(0.16, 0.28, 0.08);
+      earR.rotation.z = -0.26;
+      const eyeL = new THREE.Mesh(batEyeGeo, batEyeMat);
+      eyeL.position.set(-0.12, 0.08, 0.34);
+      const eyeR = new THREE.Mesh(batEyeGeo, batEyeMat);
+      eyeR.position.set(0.12, 0.08, 0.34);
+
+      const wingL = new THREE.Group();
+      wingL.position.set(-0.24, 0.06, 0);
+      const wl1 = new THREE.Mesh(batWingInnerGeo, batWingMat);
+      wl1.position.set(-0.26, 0, -0.02);
+      const wl2 = new THREE.Mesh(batWingTipGeo, batWingMat);
+      wl2.position.set(-0.66, 0.02, -0.06);
+      wl2.rotation.y = 0.22;
+      wingL.add(wl1, wl2);
+
+      const wingR = new THREE.Group();
+      wingR.position.set(0.24, 0.06, 0);
+      const wr1 = new THREE.Mesh(batWingInnerGeo, batWingMat);
+      wr1.position.set(0.26, 0, -0.02);
+      const wr2 = new THREE.Mesh(batWingTipGeo, batWingMat);
+      wr2.position.set(0.66, 0.02, -0.06);
+      wr2.rotation.y = -0.22;
+      wingR.add(wr1, wr2);
+
+      batGrp.add(body, earL, earR, eyeL, eyeR, wingL, wingR);
+      batGrp.position.set(bt.x, bt.y, bt.z);
+      scene.add(batGrp);
+
+      batVisuals.push({
+        data: bt,
+        mesh: batGrp,
+        wingL,
+        wingR,
+        x: bt.x,
+        y: bt.y,
+        z: bt.z,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        alive: true,
+        chaseCooldown: 0,
+      });
     });
 
     // Braseros / antorchas de piedra en el altar central (reemplazando los árboles)
@@ -1091,9 +1886,9 @@ export function mountBear3D(ctx) {
     bear.x += bear.vx * dt;
     bear.z += bear.vz * dt;
 
-    // Empuje lateral contra muros de plataformas más altas que Osito
+    // Empuje lateral contra muros sólidos de pilares más altos que Osito (permite cubrirse)
     for (const p of activeLvl.platforms) {
-      if (p.topY <= bear.y + 0.42 || bear.y < p.topY - p.h - 0.3) continue;
+      if (p.topY <= bear.y + 0.42) continue;
       const halfW = p.w * 0.5 + 0.34;
       const halfD = p.d * 0.5 + 0.34;
       const dx = bear.x - p.x;
@@ -1140,9 +1935,9 @@ export function mountBear3D(ctx) {
       updateHud();
     }
 
-    // Caída al vacío -> volver al punto inicial suave
+    // Caída al vacío -> quita 2 puntos (1 corazón entero) y vuelve al centro
     if (bear.y < -12) {
-      bear.hp = Math.max(1, bear.hp - 1);
+      bear.hp = Math.max(0, bear.hp - 2);
       bear.x = 0;
       bear.y = 1.5;
       bear.z = 0;
@@ -1151,8 +1946,13 @@ export function mountBear3D(ctx) {
       bear.vz = 0;
       bear.invuln = 1.2;
       sfx.error();
+      if (bear.hp <= 0) {
+        bear.hp = bear.maxHp;
+        showToast("¡Te recuperaste en la isla central!");
+      } else {
+        showToast("¡Cuidado con el borde! Volviste al centro");
+      }
       updateHud();
-      showToast("¡Cuidado con el borde! Volviste al centro");
     }
 
     // Animar muñeco del oso con estados diferenciados: Idle, Caminar lento, Correr rápido y Salto
@@ -1318,7 +2118,7 @@ export function mountBear3D(ctx) {
       }
     });
 
-    // Enemigos
+    // Enemigos terrestres (abejas: quitan 2 puntos / 1 corazón entero)
     enemyVisuals.forEach((ev) => {
       if (!ev.alive) return;
       const ang = nowSec * ev.data.speed + ev.data.phase;
@@ -1340,23 +2140,215 @@ export function mountBear3D(ctx) {
           updateHud();
           renderHatsBar();
         } else if (bear.invuln <= 0) {
-          bear.hp--;
-          bear.invuln = 1.4;
-          bear.vx = (bear.x - ex) * 6;
-          bear.vz = (bear.z - ez) * 6;
-          bear.vy = 5.5;
-          sfx.error();
-          if (bear.hp <= 0) {
-            bear.hp = 3;
-            bear.x = 0;
-            bear.y = 1.5;
-            bear.z = 0;
-            showToast("¡Te recuperaste en la isla central!");
-          }
-          updateHud();
+          damageBear(2, (bear.x - ex) * 6, (bear.z - ez) * 6, 5.5, 1.4);
         }
       }
     });
+
+    // Magos en torres inaccesibles: rotan mirando a Osito, cargan báculo 0.65s y disparan proyectiles 3D
+    const CHARGE_DUR = 0.65;
+    for (const wv of wizardVisuals) {
+      const targetYaw = Math.atan2(bear.x - wv.data.x, bear.z - wv.data.z);
+      let yawDiff = targetYaw - wv.wizardRig.rotation.y;
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+      wv.wizardRig.rotation.y += yawDiff * Math.min(1, dt * 6);
+
+      const distToBear = Math.hypot(bear.x - wv.data.x, bear.y + 0.7 - (wv.data.topY + 1.2), bear.z - wv.data.z);
+
+      if (!levelCleared && distToBear < 34) {
+        if (!wv.charging) {
+          wv.cooldown -= dt;
+          if (wv.cooldown <= 0) {
+            wv.charging = true;
+            wv.chargeTimer = 0;
+          }
+        } else {
+          wv.chargeTimer += dt;
+          const p = Math.min(1, wv.chargeTimer / CHARGE_DUR);
+          wv.crystalMesh.rotation.y += dt * (4 + p * 14);
+          wv.crystalMesh.scale.setScalar(1 + p * 1.15);
+          wv.crystalMat.emissiveIntensity = 0.75 + p * 2.8;
+          wv.haloMesh.scale.setScalar(1 + p * 1.45);
+          wv.haloMat.opacity = 0.24 + p * 0.68;
+          wv.staffGroup.rotation.x = p * 0.34;
+
+          if (wv.chargeTimer >= CHARGE_DUR) {
+            wv.charging = false;
+            wv.chargeTimer = 0;
+            wv.cooldown = wv.data.fireInterval + Math.random() * 0.35;
+            wv.crystalMesh.scale.setScalar(1);
+            wv.crystalMat.emissiveIntensity = 0.75;
+            wv.haloMesh.scale.setScalar(1);
+            wv.haloMat.opacity = 0.24;
+            wv.staffGroup.rotation.x = 0;
+
+            wv.crystalMesh.getWorldPosition(wv.worldCrystalPos);
+            const sx = wv.worldCrystalPos.x;
+            const sy = wv.worldCrystalPos.y;
+            const sz = wv.worldCrystalPos.z;
+            spawnWizardProjectile(
+              sx,
+              sy,
+              sz,
+              bear.x - sx,
+              bear.y + 0.75 - sy,
+              bear.z - sz,
+              wv.data.projSpeed
+            );
+            spawnSparkles(sx, sy - 0.5, sz, 0xf0abfc, 5);
+          }
+        }
+      } else {
+        if (wv.charging) {
+          wv.charging = false;
+          wv.chargeTimer = 0;
+          wv.cooldown = Math.max(wv.cooldown, 0.8);
+          wv.crystalMesh.scale.setScalar(1);
+          wv.crystalMat.emissiveIntensity = 0.75;
+          wv.haloMesh.scale.setScalar(1);
+          wv.haloMat.opacity = 0.24;
+          wv.staffGroup.rotation.x = 0;
+        }
+        wv.crystalMesh.rotation.y += dt * 1.8;
+      }
+    }
+
+    // Proyectiles mágicos de los magos: chocan con pilares (cobertura), caducan o impactan a Osito (-2 hp)
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const pr = projectiles[i];
+      pr.life -= dt;
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      pr.z += pr.vz * dt;
+      pr.mesh.position.set(pr.x, pr.y, pr.z);
+      pr.core.rotation.x += dt * 9;
+      pr.core.rotation.y += dt * 11;
+
+      pr.trailTimer += dt;
+      if (pr.trailTimer >= 0.055) {
+        pr.trailTimer = 0;
+        spawnSparkles(pr.x, pr.y - 0.55, pr.z, 0xe879f9, 1);
+      }
+
+      let remove = pr.life <= 0 || pr.y < -20;
+
+      // Colisión contra el cuerpo sólido de cualquier pilar/plataforma
+      if (!remove) {
+        for (const p of activeLvl.platforms) {
+          if (
+            pr.y <= p.topY + 0.14 &&
+            Math.abs(pr.x - p.x) <= p.w * 0.5 + 0.22 &&
+            Math.abs(pr.z - p.z) <= p.d * 0.5 + 0.22
+          ) {
+            remove = true;
+            spawnSparkles(pr.x, pr.y - 0.5, pr.z, 0xd946ef, 6);
+            break;
+          }
+        }
+      }
+
+      // Impacto contra Osito (-2 puntos = 1 corazón entero)
+      if (!remove) {
+        const distBear = Math.hypot(pr.x - bear.x, pr.y - (bear.y + 0.75), pr.z - bear.z);
+        if (distBear < 0.82) {
+          remove = true;
+          spawnSparkles(pr.x, pr.y - 0.4, pr.z, 0xfef08a, 8);
+          if (bear.invuln <= 0) {
+            const hLen = Math.hypot(pr.vx, pr.vz) || 1;
+            damageBear(2, (pr.vx / hLen) * 6.0, (pr.vz / hLen) * 6.0, 4.8, 1.3);
+          }
+        }
+      }
+
+      if (remove) {
+        scene.remove(pr.mesh);
+        projectiles.splice(i, 1);
+      }
+    }
+
+    // Murciélagos perseguidores: aleteo rápido, persiguen dentro de 10.5u y quitan 1 hp (½ corazón)
+    for (const bv of batVisuals) {
+      if (!bv.alive) continue;
+      const flap = Math.sin(nowSec * 18 + bv.data.phase) * 0.78;
+      bv.wingL.rotation.z = flap;
+      bv.wingR.rotation.z = -flap;
+
+      if (bv.chaseCooldown > 0) bv.chaseCooldown = Math.max(0, bv.chaseCooldown - dt);
+
+      const dxB = bear.x - bv.x;
+      const dyB = bear.y + 0.9 - bv.y;
+      const dzB = bear.z - bv.z;
+      const distBear = Math.hypot(dxB, dyB, dzB);
+
+      if (bv.chaseCooldown > 0) {
+        // Rebote tras golpear a Osito: frena suavemente sin acosar en bucle
+        const damp = Math.max(0, 1 - dt * 3.2);
+        bv.vx *= damp;
+        bv.vy *= damp;
+        bv.vz *= damp;
+      } else if (!levelCleared && distBear <= 10.5) {
+        // Persecución suave en 3D (más lenta que moveSpeed = 7.4 de Osito)
+        const inv = 1 / (distBear || 1);
+        const tvx = dxB * inv * bv.data.speed;
+        const tvy = dyB * inv * bv.data.speed * 0.85;
+        const tvz = dzB * inv * bv.data.speed;
+        const steer = Math.min(1, dt * 4.5);
+        bv.vx += (tvx - bv.vx) * steer;
+        bv.vy += (tvy - bv.vy) * steer;
+        bv.vz += (tvz - bv.vz) * steer;
+      } else {
+        // Patrulla orbital en su zona
+        const orbitAng = nowSec * 1.35 + bv.data.phase;
+        const tx = bv.data.homeX + Math.cos(orbitAng) * bv.data.orbitR;
+        const ty = bv.data.homeY + Math.sin(nowSec * 2.6 + bv.data.phase) * 0.42;
+        const tz = bv.data.homeZ + Math.sin(orbitAng) * bv.data.orbitR;
+        const steer = Math.min(1, dt * 3.0);
+        bv.vx += ((tx - bv.x) * 1.8 - bv.vx) * steer;
+        bv.vy += ((ty - bv.y) * 1.8 - bv.vy) * steer;
+        bv.vz += ((tz - bv.z) * 1.8 - bv.vz) * steer;
+      }
+
+      bv.x += bv.vx * dt;
+      bv.y += bv.vy * dt;
+      bv.z += bv.vz * dt;
+      bv.mesh.position.set(bv.x, bv.y, bv.z);
+
+      const hSpeed = Math.hypot(bv.vx, bv.vz);
+      if (hSpeed > 0.15) {
+        const targetYaw = Math.atan2(bv.vx, bv.vz);
+        let diff = targetYaw - bv.mesh.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        bv.mesh.rotation.y += diff * Math.min(1, dt * 10);
+      }
+
+      const dHoriz = Math.hypot(bear.x - bv.x, bear.z - bv.z);
+      const dyHit = bear.y + 0.7 - bv.y;
+      if (dHoriz < 1.12 && Math.abs(dyHit) < 1.15) {
+        if ((bear.vy < -0.5 && bear.y > bv.y - 0.18) || bear.dashTimer > 0) {
+          bv.alive = false;
+          bv.mesh.visible = false;
+          if (bear.vy < 0) bear.vy = 8.4;
+          if (!isLevelDone("bear3d", lvlIdx)) addRupees(2, false);
+          sfx.clear(2);
+          spawnSparkles(bv.x, bv.y - 0.3, bv.z, 0xb57cff, 10);
+          updateHud();
+          renderHatsBar();
+        } else if (bear.invuln <= 0 && bv.chaseCooldown <= 0) {
+          const pushLen = Math.hypot(bear.x - bv.x, bear.z - bv.z) || 1;
+          const px = (bear.x - bv.x) / pushLen;
+          const pz = (bear.z - bv.z) / pushLen;
+          // Murciélago hace poco daño (1 punto = ½ corazón), empuja leve y rebota con cooldown 1.3s
+          damageBear(1, px * 4.8, pz * 4.8, 3.8, 1.1);
+          bv.vx = -px * 6.4;
+          bv.vz = -pz * 6.4;
+          bv.vy = 2.4;
+          bv.chaseCooldown = 1.3;
+          spawnSparkles(bv.x, bv.y - 0.3, bv.z, 0xff7849, 6);
+        }
+      }
+    }
 
     // Jaulas de ositos
     cageVisuals.forEach((cv) => {
@@ -1561,6 +2553,16 @@ export function mountBear3D(ctx) {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
 
+    ctx.onCleanup?.(() => {
+      mounted = false;
+      window.removeEventListener("pointermove", onWinMove);
+      window.removeEventListener("pointerup", onWinUp);
+      window.removeEventListener("pointercancel", onWinUp);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      cleanupScene();
+    });
+
     try {
       THREE = await import("../vendor/three.module.min.js");
       if (!mounted) return;
@@ -1605,16 +2607,6 @@ export function mountBear3D(ctx) {
       updateHud();
       renderHatsBar();
     }
-
-    ctx.onCleanup?.(() => {
-      mounted = false;
-      window.removeEventListener("pointermove", onWinMove);
-      window.removeEventListener("pointerup", onWinUp);
-      window.removeEventListener("pointercancel", onWinUp);
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-      cleanupScene();
-    });
   }
 
   ctx.setTools([

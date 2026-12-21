@@ -10,6 +10,7 @@ import {
   spendRupees,
 } from "../core/storage.js";
 import { renderLevelStrip, showToast, showVictory } from "../core/hub.js";
+import { RUPEE_SVG } from "../core/rupees.js";
 import { WS_CATEGORIES } from "./wordsearch-bank.js";
 
 const DIFFS = [
@@ -318,16 +319,16 @@ export function mountWordSearch(ctx) {
     if (!pending.length) return;
     const usedToken = consumeHintToken();
     if (!usedToken) {
-      if (!spendRupees(10)) {
+      if (!spendRupees(100)) {
         sfx.error();
-        showToast("Sin pistas disponibles (necesitás 10 rupias o comprá en la Tienda)");
+        showToast("Sin pistas disponibles (necesitás 100 rupias o comprá en la Tienda)");
         return;
       }
     }
     const pick = pending[0];
     hintCellKey = pick.cells[0];
     sfx.clear(1);
-    showToast(usedToken ? `✦ Primera letra de "${pick.word}" (quedan ${getHintTokens()})` : `✦ Primera letra de "${pick.word}" (-10 rupias)`);
+    showToast(usedToken ? `✦ Primera letra de "${pick.word}" (quedan ${getHintTokens()})` : `✦ Primera letra de "${pick.word}" (-100 rupias)`);
     render();
   }
 
@@ -341,7 +342,7 @@ export function mountWordSearch(ctx) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = `chip ${diff.id === d.id ? "active" : ""}`;
-      b.textContent = `${d.label} (+${d.reward}💎)`;
+      b.innerHTML = `${d.label} (+${d.reward} ${RUPEE_SVG})`;
       b.addEventListener("click", () => {
         if (diff.id === d.id) return;
         diff = d;
@@ -458,7 +459,7 @@ export function mountWordSearch(ctx) {
   }
 
   ctx.setTools([
-    { label: "✦", title: "Pista (usa 1 pista o 10 rupias)", onClick: useHint },
+    { label: "✦", title: "Pista (usa 1 pista o 100 rupias)", onClick: useHint },
     {
       label: "↻",
       title: "Nueva sopa de esta dificultad",

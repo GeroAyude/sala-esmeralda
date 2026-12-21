@@ -4,6 +4,7 @@ import { hashSeed, mulberry32 } from "../core/rng.js";
 import {
   getExtraState,
   getState,
+  isLevelDone,
   markLevelDone,
   setBestScore,
   setExtraState,
@@ -88,10 +89,12 @@ export function mountBallEscape(ctx) {
   let frenzyTimer = 0;
   let coinsDirty = false;
   let lastCoinFlush = 0;
+  let levelAlreadyDone = false;
 
   const defaultSave = { coins: 0, dmgLv: 1, spdLv: 1, multiLv: 1 };
   let prog = getExtraState("ballescape", defaultSave);
 
+  let stripSlot = null;
   let canvas = null;
   let c2d = null;
   let hudEl = null;
@@ -171,7 +174,14 @@ export function mountBallEscape(ctx) {
     });
   }
 
+  function refreshLevelStrip() {
+    if (!stripSlot) return;
+    stripSlot.innerHTML = "";
+    renderLevelStrip(stripSlot, "ballescape", Infinity, lvlIdx, initLevel);
+  }
+
   function resetStage() {
+    levelAlreadyDone = isLevelDone("ballescape", lvlIdx);
     activeLvl = getLevel(lvlIdx);
     rings = activeLvl.rings.map((rg) => ({
       ...rg,
@@ -193,6 +203,7 @@ export function mountBallEscape(ctx) {
 
   function initLevel(idx) {
     lvlIdx = Math.max(0, idx);
+    refreshLevelStrip();
     resetStage();
   }
 
@@ -207,9 +218,12 @@ export function mountBallEscape(ctx) {
   function onStageEscape() {
     if (escaped) return;
     escaped = true;
-    const bonus = 10 + lvlIdx * 4 + Math.max(0, prog.multiLv - 1) * 3;
-    prog.coins += bonus;
-    saveProg();
+    const bonus = levelAlreadyDone ? 0 : 10 + lvlIdx * 4 + Math.max(0, prog.multiLv - 1) * 3;
+    if (bonus > 0) {
+      prog.coins += bonus;
+      coinsDirty = false;
+      saveProg();
+    }
     markLevelDone("ballescape", lvlIdx, ctx.isDaily);
     setBestScore("ballescape", lvlIdx + 1);
     updateHud();
@@ -220,7 +234,9 @@ export function mountBallEscape(ctx) {
     showVictory({
       emoji: "🔮",
       title: `¡Escapaste de la Etapa ${lvlIdx + 1}!`,
-      msg: `Rompiste anillos y ganaste +${bonus} rupias extra para mejorar tu esfera.`,
+      msg: levelAlreadyDone
+        ? "Superaste nuevamente esta etapa (los niveles ya completados no otorgan rupias rojas)."
+        : `Rompiste anillos y ganaste +${bonus} rupias extra para mejorar tu esfera.`,
       nextLabel: "Siguiente laberinto →",
       onNext: () => initLevel(lvlIdx + 1),
       onHub: ctx.onExit,
@@ -343,8 +359,10 @@ export function mountBallEscape(ctx) {
           bounceTotal++;
           if (seg.hp <= 0) {
             brokenTotal++;
-            prog.coins += coinPerBreak;
-            coinsDirty = true;
+            if (!levelAlreadyDone) {
+              prog.coins += coinPerBreak;
+              coinsDirty = true;
+            }
             if (frenzyTimer <= 0) {
               frenzyCharge += 18;
               if (frenzyCharge >= 100) {
@@ -493,7 +511,10 @@ export function mountBallEscape(ctx) {
     const body = ctx.body;
     body.innerHTML = "";
 
-    renderLevelStrip(body, "ballescape", Infinity, lvlIdx, initLevel);
+    stripSlot = document.createElement("div");
+    stripSlot.className = "be-strip-slot";
+    body.appendChild(stripSlot);
+    refreshLevelStrip();
 
     hudEl = document.createElement("div");
     hudEl.className = "panel tr-hud";

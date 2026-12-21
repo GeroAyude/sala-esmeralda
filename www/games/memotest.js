@@ -416,6 +416,20 @@ body.dark .mm-gameover-bar {
   max-height: 88%;
 }
 
+.mm-card-back { transform: rotateY(0deg); }
+.mm-card:not(.flipped):not(.matched):not(.hint-peek) .mm-card-front {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0ms 120ms, visibility 0ms 120ms;
+}
+.mm-card.flipped .mm-card-front,
+.mm-card.matched .mm-card-front,
+.mm-card.hint-peek .mm-card-front {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0ms 80ms, visibility 0ms 80ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mm-card.mm-swapped .mm-card-back {
     animation: none;
@@ -435,9 +449,7 @@ function resolveSpec(idx) {
   return ENDLESS_SPECS[endlessIdx];
 }
 
-function resolvePreviewMs(safeIdx) {
-  if (safeIdx === 0) return 900;
-  if (safeIdx === 1) return 650;
+function resolvePreviewMs() {
   return 0;
 }
 

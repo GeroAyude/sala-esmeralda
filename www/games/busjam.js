@@ -1,6 +1,7 @@
 import { sfx } from "../core/audio.js";
 import { hashSeed, mulberry32, shuffleWithRng } from "../core/rng.js";
-import { getEquipped, markLevelDone } from "../core/storage.js";
+import { consumeHintToken, getEquipped, getHintTokens, markLevelDone, spendRupees } from "../core/storage.js";
+import { RUPEE_SVG } from "../core/rupees.js";
 import { renderLevelStrip, showToast, showVictory } from "../core/hub.js";
 
 const PALETTE = {
@@ -798,6 +799,8 @@ export function mountBusJam(ctx) {
   let bays = [];
   let queue = [];
   let vipUsed = false;
+  let justOpenedVip = false;
+  let lastParkedCarId = null;
   let animating = false;
   let history = [];
 
@@ -812,6 +815,8 @@ export function mountBusJam(ctx) {
     bays = [];
     queue = [...activeLvl.passengers];
     vipUsed = false;
+    justOpenedVip = false;
+    lastParkedCarId = null;
     history = [];
     ctx.setMeta(`Nivel ${lvlIdx + 1}: ${activeLvl.name}`);
     render();
@@ -861,6 +866,7 @@ export function mountBusJam(ctx) {
       history.push(JSON.parse(JSON.stringify({ cars, bays, queue, vipUsed })));
       cars = cars.filter((c) => c.id !== carId);
       bays.push({ ...car, pax: 0 });
+      lastParkedCarId = carId;
       boardPassengers();
       render();
 
@@ -893,10 +899,10 @@ export function mountBusJam(ctx) {
       animating = true;
       const dx = car.dir === "L" ? -90 : car.dir === "R" ? 90 : 0;
       const dy = car.dir === "U" ? -90 : car.dir === "D" ? 90 : 0;
-      btnEl.style.transition = "transform 0.14s ease-in, opacity 0.14s ease-in";
+      btnEl.style.transition = "transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease-out";
       btnEl.style.transform = `translate(${dx}px, ${dy}px)`;
       btnEl.style.opacity = "0";
-      setTimeout(commitMove, 145);
+      setTimeout(commitMove, 150);
     } else {
       commitMove();
     }
@@ -904,9 +910,16 @@ export function mountBusJam(ctx) {
 
   function activateVipBay() {
     if (vipUsed) return;
-    history.push(JSON.parse(JSON.stringify({ cars, bays, queue, vipUsed })));
+    const usedToken = consumeHintToken();
+    if (!usedToken && !spendRupees(100)) {
+      sfx.error();
+      showToast("Necesitás 1 pista o 100 rupias para abrir la Bahía VIP");
+      return;
+    }
     vipUsed = true;
-    sfx.clear(1);
+    justOpenedVip = true;
+    sfx.clear(2);
+    showToast(usedToken ? `✦ Bahía VIP abierta (quedan ${getHintTokens()} pistas)` : "✦ Bahía VIP abierta (-100 rupias)");
     render();
   }
 
@@ -958,13 +971,21 @@ export function mountBusJam(ctx) {
       const b = bays[i];
       if (b) {
         slot.classList.add("occupied");
+        if (lastParkedCarId && b.id === lastParkedCarId) {
+          slot.classList.add("just-parked");
+        }
         slot.dataset.color = b.color;
         slot.innerHTML = `<div class="bj-bay-car">${carTopDownSvg(b, { pax: b.pax, mini: true, skin })}</div><span class="bj-seats">${seatDots(b.pax, b.cap)}</span>`;
       } else {
+        if (i === 5 && justOpenedVip) {
+          slot.classList.add("just-parked");
+        }
         slot.textContent = i === 5 ? "VIP" : "Libre";
       }
       baysEl.appendChild(slot);
     }
+    lastParkedCarId = null;
+    justOpenedVip = false;
     body.appendChild(baysEl);
 
     const gridEl = document.createElement("div");
@@ -1009,7 +1030,7 @@ export function mountBusJam(ctx) {
     vipBtn.type = "button";
     vipBtn.className = "chip";
     vipBtn.disabled = vipUsed;
-    vipBtn.textContent = vipUsed ? "Bahía VIP abierta" : "+ Bahía VIP libre";
+    vipBtn.innerHTML = vipUsed ? "Bahía VIP activa ✓" : `+ Bahía VIP (1 ✦ o 100 ${RUPEE_SVG})`;
     vipBtn.addEventListener("click", activateVipBay);
     foot.appendChild(vipBtn);
     body.appendChild(foot);
@@ -1025,7 +1046,9 @@ export function mountBusJam(ctx) {
         cars = prev.cars;
         bays = prev.bays;
         queue = prev.queue;
-        vipUsed = Boolean(prev.vipUsed);
+        vipUsed = vipUsed || Boolean(prev.vipUsed);
+        lastParkedCarId = null;
+        justOpenedVip = false;
         sfx.tap();
         render();
       },

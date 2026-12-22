@@ -66,6 +66,7 @@ export function mountMinesweeper(ctx) {
   let timerEl = null;
   let longPressTimer = 0;
   let longPressTriggered = false;
+  let justOpenedDelays = new Map();
 
   function wipKey() {
     return `minesweeper_wip_${diff.id}`;
@@ -169,6 +170,7 @@ export function mountMinesweeper(ctx) {
     exploded = null;
     elapsedSec = 0;
     placed = false;
+    justOpenedDelays = new Map();
     mines = Array.from({ length: diff.rows }, () => Array(diff.cols).fill(false));
     adj = Array.from({ length: diff.rows }, () => Array(diff.cols).fill(0));
     state = Array.from({ length: diff.rows }, () => Array(diff.cols).fill(0));
@@ -212,15 +214,16 @@ export function mountMinesweeper(ctx) {
     const q = [[startR, startC]];
     let opened = 0;
     while (q.length) {
-      const [r, c] = q.shift();
-      if (!inBounds(r, c) || state[r][c] !== 0) continue;
-      if (mines[r][c]) continue;
-      state[r][c] = 1;
+      const [cr, cc] = q.shift();
+      if (!inBounds(cr, cc) || state[cr][cc] !== 0) continue;
+      if (mines[cr][cc]) continue;
+      state[cr][cc] = 1;
+      justOpenedDelays.set(`${cr},${cc}`, Math.min(180, (Math.abs(cr - startR) + Math.abs(cc - startC)) * 14));
       opened++;
-      if (adj[r][c] === 0) {
+      if (adj[cr][cc] === 0) {
         for (const [dr, dc] of DIRS) {
-          const nr = r + dr;
-          const nc = c + dc;
+          const nr = cr + dr;
+          const nc = cc + dc;
           if (inBounds(nr, nc) && state[nr][nc] === 0) q.push([nr, nc]);
         }
       }
@@ -271,6 +274,7 @@ export function mountMinesweeper(ctx) {
   function triggerLoss(r, c) {
     status = "lost";
     exploded = [r, c];
+    justOpenedDelays = new Map();
     stopTimer();
     clearWip();
     sfx.error();
@@ -298,6 +302,7 @@ export function mountMinesweeper(ctx) {
       if (fCount !== target || !hiddenNeighbors.length) return;
       let hitMine = null;
       let openedAny = false;
+      justOpenedDelays = new Map();
       for (const [nr, nc] of hiddenNeighbors) {
         if (mines[nr][nc]) {
           hitMine = [nr, nc];
@@ -323,6 +328,7 @@ export function mountMinesweeper(ctx) {
       return;
     }
 
+    justOpenedDelays = new Map();
     floodReveal(r, c);
     sfx.place();
     saveWip();
@@ -359,6 +365,7 @@ export function mountMinesweeper(ctx) {
       return;
     }
     const [hr, hc] = safeCells[Math.floor(Math.random() * safeCells.length)];
+    justOpenedDelays = new Map();
     floodReveal(hr, hc);
     sfx.clear(1);
     saveWip();
@@ -468,6 +475,7 @@ export function mountMinesweeper(ctx) {
     gridEl.style.setProperty("--ms-cols", String(diff.cols));
     gridEl.style.setProperty("--ms-rows", String(diff.rows));
 
+    const animateFlood = justOpenedDelays.size > 1;
     for (let r = 0; r < diff.rows; r++) {
       for (let c = 0; c < diff.cols; c++) {
         const cell = document.createElement("button");
@@ -503,6 +511,11 @@ export function mountMinesweeper(ctx) {
             cls += " flagged";
             kind = "flag";
           }
+        }
+
+        if (animateFlood && kind === "revealed" && justOpenedDelays.has(`${r},${c}`)) {
+          cls += " just-opened";
+          cell.style.setProperty("--ms-delay", `${justOpenedDelays.get(`${r},${c}`)}ms`);
         }
 
         cell.className = cls;
@@ -555,6 +568,7 @@ export function mountMinesweeper(ctx) {
       }
     }
 
+    justOpenedDelays.clear();
     wrap.appendChild(gridEl);
 
     if (status === "lost") {

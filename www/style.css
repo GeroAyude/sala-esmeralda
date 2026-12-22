@@ -1818,6 +1818,7 @@ body {
 }
 
 .bb-board {
+  position: relative;
   width: min(92vw, 356px);
   margin: 0 auto;
   display: grid;
@@ -1848,8 +1849,7 @@ body {
 }
 
 .bb-cell.clear-flash {
-  transform: scale(1.12);
-  filter: brightness(1.3);
+  animation: bbClearFlash 240ms var(--ease-out) var(--clr-delay, 0ms) both;
 }
 
 .bb-dock {
@@ -2179,16 +2179,19 @@ body {
 
 .cw-native-input {
   position: fixed;
-  left: 0;
-  bottom: 0;
-  width: 2px;
-  height: 2px;
+  top: 52px;
+  left: 16px;
+  width: 1px;
+  height: 1px;
+  font-size: 16px;
   opacity: 0.01;
   border: 0;
   padding: 0;
   background: transparent;
   color: transparent;
   caret-color: transparent;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .cw-native-banner {
@@ -5051,4 +5054,265 @@ body.dark .bj-pax[data-skin="dogs"][data-color="sky"] {
 
 body.dark .bj-pax[data-skin="fish"] {
   box-shadow: 0 0 0 1px rgba(186, 230, 253, 0.36), 0 2px 6px rgba(0, 0, 0, 0.42), inset 0 1.5px 2px rgba(255, 255, 255, 0.34);
+}
+
+/* =====================================================================
+   CRUCIGRAMA SAMSUNG: AJUSTE DE TECLADO NATIVO SIN SALTO
+   ===================================================================== */
+@media (max-width: 599px) {
+  #stage-screen.cw-kbd-open {
+    height: var(--cw-full-vh, 100lvh);
+    overflow: hidden;
+  }
+
+  #stage-screen.cw-kbd-open .stage-body {
+    gap: 6px;
+  }
+
+  #stage-screen.cw-kbd-open .cw-clue-bar {
+    padding: 7px 10px;
+    min-height: 36px;
+    font-size: 0.82rem;
+  }
+
+  #stage-screen.cw-kbd-open .cw-grid {
+    width: min(100%, 324px);
+  }
+
+  #stage-screen.cw-kbd-open .cw-native-banner {
+    display: none;
+  }
+}
+
+/* =====================================================================
+   PACK CSS GAMEFEEL GLOBAL Y ANIMACIONES GPU-ONLY
+   ===================================================================== */
+.icon-pill,
+.lvl-pill:not(:disabled),
+.chip:not(:disabled),
+.primary-btn:not(:disabled),
+.soft-btn:not(:disabled),
+.back-btn,
+.kbd-key,
+.ng-mode-btn,
+.shop-tab,
+.shop-action-btn:not(:disabled),
+.ms-cell:not(.revealed) {
+  transition: transform 120ms var(--ease-out);
+}
+
+.icon-pill:active,
+.lvl-pill:not(:disabled):active,
+.chip:not(:disabled):active,
+.primary-btn:not(:disabled):active,
+.soft-btn:not(:disabled):active,
+.back-btn:active,
+.kbd-key:active,
+.ng-mode-btn:active,
+.shop-tab:active,
+.shop-action-btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.lvl-pill:disabled:active,
+.chip:disabled:active,
+.primary-btn:disabled:active,
+.soft-btn:disabled:active,
+.shop-action-btn:disabled:active {
+  transform: none;
+}
+
+.ms-cell:not(.revealed):active {
+  transform: scale(0.93);
+}
+
+@keyframes modalCardIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.modal-backdrop.open .modal-card {
+  animation: modalCardIn 180ms var(--ease-out) backwards;
+}
+
+@keyframes stageBodyIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#stage-screen.active .stage-body {
+  animation: stageBodyIn 160ms var(--ease-out) backwards;
+}
+
+@keyframes bbPlacedPop {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.82);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bb-cell.placed-pop {
+  animation: bbPlacedPop 170ms var(--ease-out) backwards;
+}
+
+@keyframes bbClearFlash {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  42% {
+    opacity: 0.92;
+    transform: scale(1.14);
+  }
+  100% {
+    opacity: 0.24;
+    transform: scale(0.72);
+  }
+}
+
+@keyframes bbFloatScore {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -35%) scale(0.86);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -55%) scale(1.06);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -82%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -105%) scale(0.96);
+  }
+}
+
+.bb-float-score {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  z-index: 12;
+  pointer-events: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: "EditorialMono", monospace;
+  font-size: 0.94rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+  animation: bbFloatScore 720ms var(--ease-out) forwards;
+}
+
+@keyframes bbComboShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 1px, 0); }
+  45% { transform: translate3d(4px, -1px, 0); }
+  70% { transform: translate3d(-2px, 1px, 0); }
+  88% { transform: translate3d(2px, 0, 0); }
+}
+
+.bb-board.combo-shake {
+  animation: bbComboShake 250ms var(--ease-out);
+}
+
+@keyframes msCellOpen {
+  0% {
+    opacity: 0.4;
+    transform: rotate(var(--nb-rot, 0deg)) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--nb-rot, 0deg)) scale(1);
+  }
+}
+
+.ms-cell.just-opened {
+  animation: msCellOpen 150ms var(--ease-out) var(--ms-delay, 0ms) backwards;
+}
+
+@keyframes bjBayParked {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.84) translateY(-4px);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.06) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bj-bay.just-parked {
+  animation: bjBayParked 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-pill,
+  .lvl-pill,
+  .chip,
+  .primary-btn,
+  .soft-btn,
+  .back-btn,
+  .kbd-key,
+  .ng-mode-btn,
+  .shop-tab,
+  .shop-action-btn,
+  .ms-cell {
+    transition: none !important;
+  }
+
+  .modal-backdrop.open .modal-card,
+  #stage-screen.active .stage-body,
+  .bb-cell.placed-pop,
+  .bb-cell.clear-flash,
+  .bb-float-score,
+  .bb-board.combo-shake,
+  .ms-cell.just-opened,
+  .bj-bay.just-parked,
+  .bj-car.shake {
+    animation: none !important;
+  }
+
+  .icon-pill:active,
+  .lvl-pill:active,
+  .chip:active,
+  .primary-btn:active,
+  .soft-btn:active,
+  .back-btn:active,
+  .kbd-key:active,
+  .ng-mode-btn:active,
+  .shop-tab:active,
+  .shop-action-btn:active,
+  .ms-cell:active {
+    transform: none !important;
+  }
 }

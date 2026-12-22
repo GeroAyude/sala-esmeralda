@@ -32,6 +32,11 @@ export function mountBlockBlast(ctx) {
   let selectedDockIdx = null;
   let dailyGoalHit = false;
   let clearFlashCells = new Set();
+  let clearFlashDelays = new Map();
+  let justPlacedCells = new Set();
+  let clearFlashTimer = 0;
+  let placedPopTimer = 0;
+  let shakeTimer = 0;
   let boardEl = null;
   let dockEl = null;
   let scoreEl = null;
@@ -258,11 +263,13 @@ export function mountBlockBlast(ctx) {
     const piece = dock[dockIdx];
     if (!piece || !canPlace(piece.shape, r0, c0)) return false;
 
+    justPlacedCells = new Set();
     let cellsPlaced = 0;
     for (let r = 0; r < piece.shape.length; r++) {
       for (let c = 0; c < piece.shape[0].length; c++) {
         if (piece.shape[r][c]) {
           grid[r0 + r][c0 + c] = piece.color;
+          justPlacedCells.add(`${r0 + r},${c0 + c}`);
           cellsPlaced++;
         }
       }
@@ -281,21 +288,33 @@ export function mountBlockBlast(ctx) {
 
     const clearedLines = fullRows.length + fullCols.length;
     clearFlashCells = new Set();
+    clearFlashDelays = new Map();
+    let bonus = 0;
     if (clearedLines > 0) {
       combo++;
       fullRows.forEach((r) => {
         for (let c = 0; c < 8; c++) {
           grid[r][c] = null;
-          clearFlashCells.add(`${r},${c}`);
+          const k = `${r},${c}`;
+          clearFlashCells.add(k);
+          const delay = c * 15;
+          if (!clearFlashDelays.has(k) || delay < clearFlashDelays.get(k)) {
+            clearFlashDelays.set(k, delay);
+          }
         }
       });
       fullCols.forEach((c) => {
         for (let r = 0; r < 8; r++) {
           grid[r][c] = null;
-          clearFlashCells.add(`${r},${c}`);
+          const k = `${r},${c}`;
+          clearFlashCells.add(k);
+          const delay = r * 15;
+          if (!clearFlashDelays.has(k) || delay < clearFlashDelays.get(k)) {
+            clearFlashDelays.set(k, delay);
+          }
         }
       });
-      const bonus = clearedLines * 100 * combo + (clearedLines >= 2 ? clearedLines * 40 : 0);
+      bonus = clearedLines * 100 * combo + (clearedLines >= 2 ? clearedLines * 40 : 0);
       score += cellsPlaced * 10 + bonus;
       if (clearedLines >= 2 || combo >= 2) {
         sfx.combo(clearedLines + combo - 1);
@@ -324,6 +343,22 @@ export function mountBlockBlast(ctx) {
     }
     saveRun();
     renderAll();
+
+    if (clearedLines > 0 && boardEl) {
+      const floatEl = document.createElement("div");
+      floatEl.className = "bb-float-score";
+      floatEl.textContent = combo >= 2 ? `COMBO ×${combo}  +${bonus}` : `+${cellsPlaced * 10 + bonus}`;
+      boardEl.appendChild(floatEl);
+      setTimeout(() => floatEl.remove(), 750);
+
+      if (clearedLines >= 2 || combo >= 2) {
+        boardEl.classList.remove("combo-shake");
+        void boardEl.offsetWidth;
+        boardEl.classList.add("combo-shake");
+        clearTimeout(shakeTimer);
+        shakeTimer = setTimeout(() => boardEl?.classList.remove("combo-shake"), 260);
+      }
+    }
 
     if (ctx.isDaily && !dailyGoalHit && score >= 450) {
       dailyGoalHit = true;
@@ -362,6 +397,8 @@ export function mountBlockBlast(ctx) {
     combo = 0;
     dailyGoalHit = false;
     clearFlashCells = new Set();
+    clearFlashDelays = new Map();
+    justPlacedCells = new Set();
     dealPieces();
     saveRun();
     renderAll();
@@ -543,8 +580,14 @@ export function mountBlockBlast(ctx) {
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const cell = document.createElement("div");
+        const key = `${r},${c}`;
         const isFilled = Boolean(grid[r][c]);
-        cell.className = `bb-cell ${isFilled ? "bb-filled" : ""} ${clearFlashCells.has(`${r},${c}`) ? "clear-flash" : ""}`;
+        const isClearing = clearFlashCells.has(key);
+        const isPlaced = isFilled && !isClearing && justPlacedCells.has(key);
+        cell.className = `bb-cell ${isFilled ? "bb-filled" : ""} ${isClearing ? "clear-flash" : ""} ${isPlaced ? "placed-pop" : ""}`;
+        if (isClearing) {
+          cell.style.setProperty("--clr-delay", `${clearFlashDelays.get(key) || 0}ms`);
+        }
         if (isFilled) {
           cell.style.backgroundColor = grid[r][c];
           cell.style.borderColor = "rgba(0,0,0,0.14)";
@@ -562,11 +605,20 @@ export function mountBlockBlast(ctx) {
         boardEl.appendChild(cell);
       }
     }
+    if (justPlacedCells.size) {
+      clearTimeout(placedPopTimer);
+      placedPopTimer = setTimeout(() => {
+        justPlacedCells = new Set();
+        boardEl?.querySelectorAll(".placed-pop").forEach((el) => el.classList.remove("placed-pop"));
+      }, 180);
+    }
     if (clearFlashCells.size) {
-      setTimeout(() => {
+      clearTimeout(clearFlashTimer);
+      clearFlashTimer = setTimeout(() => {
         clearFlashCells = new Set();
+        clearFlashDelays = new Map();
         boardEl?.querySelectorAll(".clear-flash").forEach((el) => el.classList.remove("clear-flash"));
-      }, 220);
+      }, 380);
     }
   }
 
@@ -623,6 +675,12 @@ export function mountBlockBlast(ctx) {
   dockEl = document.createElement("div");
   dockEl.className = "bb-dock";
   body.appendChild(dockEl);
+
+  ctx.onCleanup?.(() => {
+    clearTimeout(clearFlashTimer);
+    clearTimeout(placedPopTimer);
+    clearTimeout(shakeTimer);
+  });
 
   ctx.setTools([
     {

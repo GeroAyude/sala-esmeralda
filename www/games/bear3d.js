@@ -870,6 +870,7 @@ export function mountBear3D(ctx) {
   let particles = [];
 
   let camYaw = 0;
+  let camShake = 0;
   let keys = new Set();
   let joyState = { active: false, pointerId: null, dx: 0, dy: 0 };
   let camDrag = { active: false, pointerId: null, lastX: 0 };
@@ -1225,6 +1226,31 @@ export function mountBear3D(ctx) {
     }
   }
 
+  function spawnRadialDust(x, y, z, count = 8) {
+    if (!THREE || !scene) return;
+    if (!sharedSparkleGeo) sharedSparkleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    const hexColor = 0xefe8dc;
+    let mat = sparkleMatPool.get(hexColor);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ color: hexColor });
+      sparkleMatPool.set(hexColor, mat);
+    }
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
+      const spd = 3.4 + Math.random() * 1.8;
+      const m = new THREE.Mesh(sharedSparkleGeo, mat);
+      m.position.set(x + Math.cos(ang) * 0.25, y + 0.16, z + Math.sin(ang) * 0.25);
+      scene.add(m);
+      particles.push({
+        mesh: m,
+        vx: Math.cos(ang) * spd,
+        vy: 1.5 + Math.random() * 1.4,
+        vz: Math.sin(ang) * spd,
+        life: 0.45,
+      });
+    }
+  }
+
   function disposeDynamicPools() {
     if (sharedSparkleGeo) {
       sharedSparkleGeo.dispose();
@@ -1281,7 +1307,8 @@ export function mountBear3D(ctx) {
     bear.vx = knockX;
     bear.vz = knockZ;
     bear.vy = knockY;
-    sfx.error();
+    sfx.hit();
+    camShake = Math.max(camShake, amount >= 2 ? 0.34 : 0.2);
     if (bear.hp <= 0) {
       bear.hp = bear.maxHp;
       bear.x = 0;
@@ -1290,6 +1317,7 @@ export function mountBear3D(ctx) {
       bear.vx = 0;
       bear.vy = 0;
       bear.vz = 0;
+      bear.slamming = false;
       bear.invuln = 1.5;
       showToast("¡Te recuperaste en la isla central!");
     }
@@ -1318,6 +1346,7 @@ export function mountBear3D(ctx) {
     activeLvl = getLevel(idx);
     levelCleared = false;
     camYaw = 0;
+    camShake = 0;
     bear = {
       x: 0,
       y: 0.2,
@@ -1331,6 +1360,7 @@ export function mountBear3D(ctx) {
       coyoteTimer: 0,
       jumpBufTimer: 0,
       dashTimer: 0,
+      slamming: false,
       invuln: 0,
       maxHp: 6,
       hp: 6,
@@ -1815,6 +1845,7 @@ export function mountBear3D(ctx) {
       const firstJump = canFirst && bear.jumpsUsed === 0;
       bear.vy = firstJump ? 10.6 : 9.4;
       bear.grounded = false;
+      bear.slamming = false;
       bear.coyoteTimer = 0;
       bear.jumpBufTimer = 0;
       bear.jumpsUsed = firstJump ? 1 : 2;
@@ -1831,6 +1862,7 @@ export function mountBear3D(ctx) {
       // Panzazo hacia abajo para romper jaulas / aplastar enemigos
       bear.vy = Math.min(bear.vy, -13.5);
       bear.dashTimer = 0.26;
+      bear.slamming = true;
     } else {
       // Giro / embestida rápida hacia adelante
       const fx = Math.sin(bear.rotY);
@@ -1914,9 +1946,16 @@ export function mountBear3D(ctx) {
     bear.groundY = groundY > -900 ? groundY : bear.y - 3;
 
     if (groundY > -900 && bear.y <= groundY && bear.vy <= 0) {
-      if (!wasGrounded && bear.vy < -3.5) {
+      if (!wasGrounded && bear.slamming) {
+        bear.slamming = false;
+        bear.landSquash = 1.35;
+        camShake = Math.max(camShake, 0.18);
+        spawnRadialDust(bear.x, groundY, bear.z, 8);
+      } else if (!wasGrounded && bear.vy < -3.5) {
         bear.landSquash = 1.0;
         spawnSparkles(bear.x, groundY, bear.z, 0xefe8dc, 3);
+      } else {
+        bear.slamming = false;
       }
       bear.y = groundY;
       bear.vy = 0;
@@ -1944,6 +1983,7 @@ export function mountBear3D(ctx) {
       bear.vx = 0;
       bear.vy = 0;
       bear.vz = 0;
+      bear.slamming = false;
       bear.invuln = 1.2;
       sfx.error();
       if (bear.hp <= 0) {
@@ -2111,8 +2151,9 @@ export function mountBear3D(ctx) {
         cv.taken = true;
         cv.mesh.visible = false;
         if (!isLevelDone("bear3d", lvlIdx)) addRupees(1, false);
-        sfx.place();
-        spawnSparkles(cv.data.x, cv.data.y, cv.data.z, 0xffd166, 6);
+        sfx.rupee();
+        spawnSparkles(cv.data.x, cv.data.y, cv.data.z, 0x35c68d, 5);
+        spawnSparkles(cv.data.x, cv.data.y, cv.data.z, 0xffd166, 3);
         updateHud();
         renderHatsBar();
       }
@@ -2133,7 +2174,10 @@ export function mountBear3D(ctx) {
         if ((bear.vy < -0.5 && dy > 0.25) || bear.dashTimer > 0) {
           ev.alive = false;
           ev.mesh.visible = false;
-          if (bear.vy < 0) bear.vy = 8.4;
+          if (bear.vy < 0) {
+            bear.vy = 8.4;
+            bear.slamming = false;
+          }
           if (!isLevelDone("bear3d", lvlIdx)) addRupees(2, false);
           sfx.clear(2);
           spawnSparkles(ex, ev.data.y, ez, 0x9b5de5, 10);
@@ -2329,7 +2373,10 @@ export function mountBear3D(ctx) {
         if ((bear.vy < -0.5 && bear.y > bv.y - 0.18) || bear.dashTimer > 0) {
           bv.alive = false;
           bv.mesh.visible = false;
-          if (bear.vy < 0) bear.vy = 8.4;
+          if (bear.vy < 0) {
+            bear.vy = 8.4;
+            bear.slamming = false;
+          }
           if (!isLevelDone("bear3d", lvlIdx)) addRupees(2, false);
           sfx.clear(2);
           spawnSparkles(bv.x, bv.y - 0.3, bv.z, 0xb57cff, 10);
@@ -2403,6 +2450,7 @@ export function mountBear3D(ctx) {
 
     // Cámara suave en tercera persona
     if (camera) {
+      camShake = Math.max(0, camShake - dt * 1.6);
       const camDist = 10.5;
       const desiredX = bear.x + Math.sin(camYaw) * camDist;
       const desiredZ = bear.z + Math.cos(camYaw) * camDist;
@@ -2410,6 +2458,12 @@ export function mountBear3D(ctx) {
       camera.position.x += (desiredX - camera.position.x) * Math.min(1, dt * 8);
       camera.position.y += (desiredY - camera.position.y) * Math.min(1, dt * 7);
       camera.position.z += (desiredZ - camera.position.z) * Math.min(1, dt * 8);
+      if (camShake > 0.001) {
+        const amp = camShake * camShake * 0.45;
+        camera.position.x += (Math.sin(nowSec * 47) * 0.7 + (Math.random() - 0.5) * 0.6) * amp;
+        camera.position.y += (Math.cos(nowSec * 53) * 0.7 + (Math.random() - 0.5) * 0.6) * amp;
+        camera.position.z += (Math.sin(nowSec * 41) * 0.5 + (Math.random() - 0.5) * 0.5) * amp;
+      }
       camera.lookAt(bear.x, bear.y + 1.1, bear.z);
     }
   }

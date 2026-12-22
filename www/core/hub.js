@@ -4,6 +4,7 @@ import { DOCK_ICONS } from "./brand-svg.js";
 import { RUPEE_SVG } from "./rupees.js";
 
 let toastTimer = null;
+let victoryRupeeTimer = null;
 const confettiParticles = [];
 let confettiRunning = false;
 
@@ -83,9 +84,15 @@ export function showVictory({ emoji = "", keepEmoji = false, title = "¡Nivel co
     badge.className = "vic-rupee-badge";
     msgEl.insertAdjacentElement("afterend", badge);
   }
+  clearTimeout(victoryRupeeTimer);
+  victoryRupeeTimer = null;
   if (awarded > 0) {
     badge.innerHTML = `${RUPEE_SVG} <span>+${awarded} rupias</span>`;
     badge.style.display = "inline-flex";
+    victoryRupeeTimer = setTimeout(() => {
+      victoryRupeeTimer = null;
+      sfx.rupee();
+    }, 190);
   } else {
     badge.style.display = "none";
   }

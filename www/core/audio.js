@@ -62,23 +62,41 @@ export function vibrate(ms = 12, kind = null) {
   }
 }
 
+function pitchJitter() {
+  return 1 + (Math.random() - 0.5) * 0.032;
+}
+
 export const sfx = {
   tap() {
-    tone(420, 520, 0.055, "sine", 0.05);
+    const jitter = pitchJitter();
+    tone(420 * jitter, 520 * jitter, 0.055, "sine", 0.05);
     vibrate(8, "tick");
   },
   place() {
-    tone(320, 480, 0.08, "triangle", 0.07);
+    const jitter = pitchJitter();
+    tone(320 * jitter, 480 * jitter, 0.08, "triangle", 0.07);
+    tone(640 * jitter, 960 * jitter, 0.052, "sine", 0.07 * 0.28);
     vibrate(12, "click");
   },
   clear(combo = 1) {
     const base = 440 * Math.pow(1.12, Math.min(combo, 6));
     tone(base, base * 1.4, 0.14, "triangle", 0.09);
+    tone(base * 2, base * 2.8, 0.09, "sine", 0.09 * 0.28);
     vibrate(18, "double");
   },
   error() {
     tone(200, 130, 0.13, "sawtooth", 0.05);
     vibrate(25, "heavy");
+  },
+  rupee() {
+    tone(987.77, 995, 0.075, "triangle", 0.07, 0);
+    tone(1318.51, 1328, 0.16, "sine", 0.085, 0.055);
+    vibrate(10, "tick");
+  },
+  hit() {
+    tone(175, 68, 0.14, "sawtooth", 0.065);
+    tone(110, 48, 0.16, "triangle", 0.08);
+    vibrate(26, "heavy");
   },
   bubble(step = 0) {
     const f = 360 + (step % 7) * 55;
@@ -109,12 +127,16 @@ export const sfx = {
     vibrate(22, "double");
   },
   scrubTick() {
-    tone(260 + Math.random() * 110, 340, 0.04, "sine", 0.022);
+    const jitter = pitchJitter();
+    tone((260 + Math.random() * 110) * jitter, 340 * jitter, 0.04, "sine", 0.022);
   },
   win() {
     tone(523.25, 523.25, 0.12, "triangle", 0.09, 0);
+    tone(1046.5, 1046.5, 0.075, "sine", 0.09 * 0.28, 0);
     tone(659.25, 659.25, 0.12, "triangle", 0.09, 0.09);
+    tone(1318.5, 1318.5, 0.075, "sine", 0.09 * 0.28, 0.09);
     tone(783.99, 1046.5, 0.25, "sine", 0.1, 0.18);
+    tone(1567.98, 2093.0, 0.16, "sine", 0.1 * 0.28, 0.18);
     vibrate(32, "double");
   },
 };

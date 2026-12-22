@@ -289,6 +289,60 @@ export function mountCrossword(ctx) {
   let nativeInputEl = null;
   let contentWrap = null;
 
+  const stageScreen = document.getElementById("stage-screen");
+  let maxVh = window.innerHeight;
+  let sawViewportShrink = false;
+  let focusRafId = 0;
+  let vpRafId = 0;
+
+  if (stageScreen) {
+    stageScreen.style.setProperty("--cw-full-vh", `${maxVh}px`);
+  }
+
+  function syncKbdViewport(fromFocusEvent = false) {
+    const vv = window.visualViewport;
+    if (window.innerHeight > maxVh) {
+      maxVh = window.innerHeight;
+      stageScreen?.style.setProperty("--cw-full-vh", `${maxVh}px`);
+    }
+    const isFocused = Boolean(nativeInputEl && document.activeElement === nativeInputEl);
+    const vvShrunk = Boolean(vv && vv.height < maxVh * 0.8);
+    if (vvShrunk) sawViewportShrink = true;
+
+    let kbdOpen = false;
+    if (vvShrunk) {
+      kbdOpen = true;
+    } else if (sawViewportShrink && !fromFocusEvent) {
+      sawViewportShrink = false;
+      kbdOpen = false;
+      if (isFocused) nativeInputEl?.blur();
+    } else if (isFocused && useNativeKbd) {
+      kbdOpen = true;
+    } else {
+      sawViewportShrink = false;
+      kbdOpen = false;
+    }
+
+    if (stageScreen) {
+      stageScreen.classList.toggle("cw-kbd-open", kbdOpen);
+    }
+    if (kbdOpen) {
+      window.scrollTo(0, 0);
+      if (vpRafId) cancelAnimationFrame(vpRafId);
+      vpRafId = requestAnimationFrame(() => {
+        vpRafId = 0;
+        window.scrollTo(0, 0);
+      });
+    }
+  }
+
+  const onViewportChange = () => syncKbdViewport(false);
+  const onNativeFocus = () => syncKbdViewport(true);
+  const onNativeBlur = () => {
+    sawViewportShrink = false;
+    syncKbdViewport(false);
+  };
+
   function normalizeChar(raw) {
     if (!raw) return "";
     const map = { Á: "A", É: "E", Í: "I", Ó: "O", Ú: "U", Ü: "U" };
@@ -300,15 +354,21 @@ export function mountCrossword(ctx) {
   function resetNativeSentinel() {
     if (!nativeInputEl) return;
     nativeInputEl.value = " ";
-    try {
-      nativeInputEl.setSelectionRange(1, 1);
-    } catch {
-      // ignore selection errors
+    if (document.activeElement === nativeInputEl) {
+      try {
+        nativeInputEl.setSelectionRange(1, 1);
+      } catch {
+        // ignore selection errors
+      }
     }
   }
 
   function ensurePersistentShell() {
     if (!contentWrap || !ctx.body.contains(contentWrap)) {
+      if (nativeInputEl) {
+        nativeInputEl.removeEventListener("focus", onNativeFocus);
+        nativeInputEl.removeEventListener("blur", onNativeBlur);
+      }
       ctx.body.innerHTML = "";
       contentWrap = document.createElement("div");
       contentWrap.className = "cw-stage-wrap";
@@ -325,6 +385,8 @@ export function mountCrossword(ctx) {
       hidden.setAttribute("spellcheck", "false");
       hidden.setAttribute("aria-label", "Escribir letra del crucigrama");
       hidden.value = " ";
+      hidden.addEventListener("focus", onNativeFocus);
+      hidden.addEventListener("blur", onNativeBlur);
       hidden.addEventListener("input", (e) => {
         const val = hidden.value;
         const isDelete =
@@ -362,8 +424,18 @@ export function mountCrossword(ctx) {
 
   function focusNativeInput() {
     if (!useNativeKbd || !nativeInputEl) return;
-    resetNativeSentinel();
+    const stageBody = ctx.body;
+    const prevScroll = stageBody ? stageBody.scrollTop : 0;
     nativeInputEl.focus({ preventScroll: true });
+    resetNativeSentinel();
+    if (stageBody) stageBody.scrollTop = prevScroll;
+    window.scrollTo(0, 0);
+    if (focusRafId) cancelAnimationFrame(focusRafId);
+    focusRafId = requestAnimationFrame(() => {
+      focusRafId = 0;
+      if (stageBody) stageBody.scrollTop = prevScroll;
+      window.scrollTo(0, 0);
+    });
   }
 
   function saveWip() {
@@ -694,7 +766,34 @@ export function mountCrossword(ctx) {
     }
   };
   window.addEventListener("keydown", onKeyDown);
-  ctx.onCleanup?.(() => window.removeEventListener("keydown", onKeyDown));
+  const visualViewport = window.visualViewport;
+  if (visualViewport) {
+    visualViewport.addEventListener("resize", onViewportChange);
+    visualViewport.addEventListener("scroll", onViewportChange);
+  }
+  ctx.onCleanup?.(() => {
+    window.removeEventListener("keydown", onKeyDown);
+    if (visualViewport) {
+      visualViewport.removeEventListener("resize", onViewportChange);
+      visualViewport.removeEventListener("scroll", onViewportChange);
+    }
+    if (nativeInputEl) {
+      nativeInputEl.removeEventListener("focus", onNativeFocus);
+      nativeInputEl.removeEventListener("blur", onNativeBlur);
+    }
+    if (focusRafId) {
+      cancelAnimationFrame(focusRafId);
+      focusRafId = 0;
+    }
+    if (vpRafId) {
+      cancelAnimationFrame(vpRafId);
+      vpRafId = 0;
+    }
+    if (stageScreen) {
+      stageScreen.classList.remove("cw-kbd-open");
+      stageScreen.style.removeProperty("--cw-full-vh");
+    }
+  });
 
   ctx.setTools([
     {
@@ -702,6 +801,9 @@ export function mountCrossword(ctx) {
       title: "Alternar teclado del teléfono",
       onClick: () => {
         useNativeKbd = !useNativeKbd;
+        if (!useNativeKbd && nativeInputEl && document.activeElement === nativeInputEl) {
+          nativeInputEl.blur();
+        }
         sfx.tap();
         render();
         if (useNativeKbd) setTimeout(() => focusNativeInput(), 30);

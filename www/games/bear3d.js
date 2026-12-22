@@ -1307,6 +1307,7 @@ export function mountBear3D(ctx) {
     bear.vx = knockX;
     bear.vz = knockZ;
     bear.vy = knockY;
+    bear.slamming = false;
     sfx.hit();
     camShake = Math.max(camShake, amount >= 2 ? 0.34 : 0.2);
     if (bear.hp <= 0) {
@@ -1317,7 +1318,6 @@ export function mountBear3D(ctx) {
       bear.vx = 0;
       bear.vy = 0;
       bear.vz = 0;
-      bear.slamming = false;
       bear.invuln = 1.5;
       showToast("¡Te recuperaste en la isla central!");
     }

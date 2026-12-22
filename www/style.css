@@ -5059,13 +5059,21 @@ body.dark .bj-pax[data-skin="fish"] {
 /* =====================================================================
    CRUCIGRAMA SAMSUNG: AJUSTE DE TECLADO NATIVO SIN SALTO
    ===================================================================== */
+.cw-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
 @media (max-width: 599px) {
   #stage-screen.cw-kbd-open {
     height: var(--cw-full-vh, 100lvh);
     overflow: hidden;
   }
 
-  #stage-screen.cw-kbd-open .stage-body {
+  #stage-screen.cw-kbd-open .cw-stage-wrap {
     gap: 6px;
   }
 
